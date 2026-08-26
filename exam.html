@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f2a4a" />
+  <title>Exam Mode · Diligent Add Maths</title>
+  <link rel="icon" href="assets/icons/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/vendor/katex/katex.min.css" />
+  <script defer src="assets/vendor/katex/katex.min.js"></script>
+  <script defer src="assets/vendor/katex/auto-render.min.js"></script>
+  <style>
+    #exam-timerbar { position: sticky; top: 62px; z-index: 40; background: var(--navy); color: #fff; border-radius: 10px; padding: 8px 16px; display: none; align-items: center; justify-content: space-between; margin-bottom: 14px; box-shadow: var(--shadow); }
+    #exam-clock { font-weight: 800; font-size: 1.15rem; letter-spacing: 1px; }
+    #exam-result { display: none; background: #eaf1fb; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 22px; margin: 16px 0; }
+    .setup-field { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; color: var(--muted); }
+    .setup-field select { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: .95rem; color: var(--ink); }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><span class="logo">∑</span><span class="title">Diligent Add Maths<small>CSEC · Additional Mathematics</small></span></a>
+      <nav><a href="index.html">Topics</a><a href="search.html">Search</a><a href="revise.html">Revision</a><a href="exam.html">Exam</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="topic-head">
+      <div class="crumbs"><a href="index.html">All topics</a> › Exam Mode</div>
+      <h1>Exam Mode</h1>
+      <div class="sub">A timed test drawn from across the topics. You get your score and full worked solutions only after you submit — just like the real thing.</div>
+    </div>
+
+    <div class="note-section no-print" id="exam-setup">
+      <div class="answer-row" style="align-items:flex-end; gap:18px; flex-wrap:wrap;">
+        <label class="setup-field">Number of questions
+          <select id="exam-count"><option>10</option><option selected>20</option><option>30</option><option>40</option></select>
+        </label>
+        <label class="setup-field">Time limit
+          <select id="exam-time"><option value="0">Untimed</option><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option></select>
+        </label>
+        <label class="setup-field">Topics
+          <select id="exam-topic"><option value="all" selected>All topics (mixed)</option></select>
+        </label>
+        <button class="btn" id="exam-start">Start exam</button>
+      </div>
+      <p class="tier-desc" style="margin-top:12px;">Tip: answer everything you can, then submit. Unanswered questions are marked wrong, and every question shows a full worked solution in the review.</p>
+    </div>
+
+    <div id="exam-timerbar"><span>Time remaining</span><span id="exam-clock">0:00</span></div>
+    <div id="exam-result"></div>
+    <div id="exam-paper"></div>
+  </main>
+
+  <footer class="site-footer"><div class="inner"><span>Diligent Add Maths</span><a href="index.html">← Back to all topics</a></div></footer>
+
+  <script src="content/index.js"></script>
+  <script src="assets/js/rand.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/loader.js"></script>
+  <!-- An exam draws across topics, so the whole bank is needed. -->
+  <script>DiligentLoader.boot("all", "assets/js/exam.js");</script>
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
+</body>
+</html>

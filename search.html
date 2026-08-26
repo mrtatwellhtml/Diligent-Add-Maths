@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f2a4a" />
+  <title>Search · Diligent Add Maths</title>
+  <link rel="icon" href="assets/icons/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html">
+        <span class="logo">∑</span>
+        <span class="title">Diligent Add Maths<small>CSEC · Additional Mathematics</small></span>
+      </a>
+      <nav><a href="index.html">Topics</a><a href="search.html">Search</a><a href="revise.html">Revision</a><a href="exam.html">Exam</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="topic-head">
+      <div class="crumbs"><a href="index.html">All topics</a> › Search</div>
+      <h1>Search</h1>
+      <div class="sub">Find a topic, a rule, or a worked example across everything published — by name or by the words used to explain it.</div>
+    </div>
+
+    <div class="note-section no-print">
+      <label for="q"><strong>Search</strong></label>
+      <input id="q" type="search" autocomplete="off" placeholder="hire purchase, cosine rule, cumulative frequency…"
+             style="width:100%;box-sizing:border-box;margin-top:8px;padding:11px 13px;border:1px solid var(--line);border-radius:8px;font-size:1rem;" />
+      <p id="result-count" class="tier-desc" style="margin:10px 0 0;"></p>
+    </div>
+
+    <div id="results"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <span>Diligent Add Maths</span>
+      <a href="index.html">← Back to all topics</a>
+    </div>
+  </footer>
+
+  <script src="content/index.js"></script>
+  <script src="assets/js/rand.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/loader.js"></script>
+  <!-- Search reads across every topic, so it needs the whole bank. -->
+  <script src="assets/js/search.js"></script>
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
+</body>
+</html>

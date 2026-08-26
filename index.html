@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f2a4a" />
+  <title>Diligent Add Maths · CSEC Additional Mathematics</title>
+  <link rel="icon" href="assets/icons/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html">
+        <span class="logo">∑</span>
+        <span class="title">Diligent Add Maths<small>CSEC · Additional Mathematics</small></span>
+      </a>
+      <nav>
+        <a href="index.html">Topics</a>
+        <a href="search.html">Search</a>
+        <a href="revise.html">Mixed Revision</a>
+        <a href="exam.html">Exam</a>
+        <a href="#about">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Master CSEC Additional Mathematics — one topic at a time.</h1>
+      <p>Clear notes, worked examples, and layered practice from <strong>easy</strong> to <strong>very difficult</strong> (above CSEC level), plus real past-paper questions with full solutions. Built for the Graduating Class of 2027.</p>
+      <p style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;"><a class="btn" href="revise.html" style="text-decoration:none;">🎲 Start Mixed Revision</a><a class="btn ghost" href="exam.html" style="text-decoration:none;">📝 Take a Timed Exam</a></p>
+    </section>
+
+    <section id="game-dash" style="margin-bottom:24px;"></section>
+
+    <!-- Filled in only when there is something to show; see the script below. -->
+    <section id="revise-panel" class="note-section" style="display:none; margin-bottom:24px;"></section>
+
+    <h2 style="color:#0f2a4a;">Topics</h2>
+    <div class="grid" id="topic-grid"></div>
+
+    <section id="about" class="note-section" style="margin-top:30px;">
+      <h2>How to use this site</h2>
+      <p>Each topic has four parts: <strong>Notes</strong> to learn the ideas, <strong>Worked Examples</strong> to see the method, <strong>Practice</strong> in four difficulty tiers, and <strong>Past Papers</strong> from CSEC and Cambridge. Answer on screen for instant feedback, or print any set as a worksheet. Your progress is saved on this device.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <span>Diligent Add Maths — practice with purpose.</span>
+      <span>Install: add to home screen for offline use.</span>
+    </div>
+  </footer>
+
+  <script src="content/index.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/game.js"></script>
+  <script>
+    (function () {
+      /* The dot used to be green whatever the score, so 2/9 correct looked as
+         healthy as 9/9. It now reports the band, and "early" stays neutral
+         because a couple of questions is not yet a verdict. */
+      const DOT = { weak: "#be123c", mixed: "#b45309", secure: "#15803d", early: "#7c8ea4" };
+
+      try { if (window.DiligentGame) DiligentGame.renderDashboard(document.getElementById("game-dash")); } catch (e) {}
+
+      const grid = document.getElementById("topic-grid");
+      (window.DILIGENT_TOPICS || []).forEach(t => {
+        const live = t.status === "live";
+        const st = live ? Diligent.topicStanding(t.id) : null;
+        const card = document.createElement(live ? "a" : "div");
+        card.className = "topic-card";
+        if (live) card.href = "topic.html?id=" + t.id;
+        card.innerHTML = `
+          <span class="tag">${t.strand}</span>
+          <h3>${t.title}</h3>
+          <p>${t.blurb}</p>
+          <div class="meta">
+            <span class="chip ${live ? "" : "soon"}">${live ? "Available" : "Coming soon"}</span>
+            <span class="chip">${t.term}</span>
+            ${st && st.seen ? `<span class="chip"><span class="progress-dot" style="background:${DOT[st.band]}"></span>${st.correct}/${st.seen} correct</span>` : ""}
+          </div>`;
+        grid.appendChild(card);
+      });
+
+      /* Exam mode worked out which topics went badly and then threw the list
+         away at the end of the paper. Now that practice, revision and exams all
+         write to the same store, that list can be rebuilt here from everything
+         the student has done rather than from one sitting. */
+      const weak = Diligent.topicsToRevise();
+      if (weak.length) {
+        const panel = document.getElementById("revise-panel");
+        panel.style.display = "block";
+        panel.innerHTML =
+          `<h2 style="margin-top:0;">Worth another look</h2>` +
+          `<p>Based on everything you have answered so far — practice, revision and exams.</p>` +
+          `<div class="meta" style="gap:8px; flex-wrap:wrap;">` +
+          weak.slice(0, 8).map(w =>
+            `<a class="chip" style="text-decoration:none;" href="topic.html?id=${w.id}">` +
+            `<span class="progress-dot" style="background:${DOT[w.band]}"></span>${w.title} — ${w.correct}/${w.seen}</a>`
+          ).join("") +
+          `</div>`;
+      }
+    })();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>

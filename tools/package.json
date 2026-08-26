@@ -1,0 +1,16 @@
+{
+  "name": "diligent-mathematics-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dev-only checks for Diligent Mathematics. The site itself has no dependencies and no build step; nothing here ships.",
+  "scripts": {
+    "serve": "node serve.js",
+    "verify": "node verify.js",
+    "render-lint": "node render-lint.js",
+    "diagram-lint": "node diagram-lint.js",
+    "browser-test": "node browser-test.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "^23.0.0"
+  }
+}

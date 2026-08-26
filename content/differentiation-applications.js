@@ -1,0 +1,251 @@
+/* ============================================================
+   Diligent Add Maths — Content: APPLICATIONS OF DIFFERENTIATION
+   Tangents/normals, stationary points, rates, kinematics. CSEC §3A
+   ============================================================ */
+(function () {
+  const C = (window.DILIGENT_CONTENT = window.DILIGENT_CONTENT || {});
+  const sgn = n => (n < 0 ? `- ${-n}` : `+ ${n}`);
+  function term(coeff,p,first){ if(coeff===0)return ""; const s=coeff<0?"-":(first?"":"+"); const a=Math.abs(coeff);
+    let body; if(p===0)body=`${a}`; else{const pw=p===1?"x":`x^{${p}}`; body=(a===1?"":a)+pw;} return `${s}${first?"":" "}${body}`; }
+  function poly(terms,v){ v=v||"x"; let out="",first=true; for(const [c,p] of terms){ if(c===0)continue;
+    let t=term(c,p,first); if(v!=="x") t=t.replace(/x/g,v); out+=t; first=false;} return out===""?"0":out; }
+  const deriv=terms=>terms.map(([c,p])=>[c*p,p-1]).filter(([c,p])=>c!==0);
+  const evalT=(terms,x)=>terms.reduce((s,[c,p])=>s+c*Math.pow(x,p),0);
+
+  // Schematic parabola y=x^2-ish with a tangent line at a marked point P. KaTeX-safe.
+  function tangentDiagram(pointLabel){
+    const ox=100, oy=170, sx=26, sy=13;           // origin + scales (px per unit)
+    const X=x=>ox+x*sx, Y=y=>oy-y*sy;
+    let d=""; for(let x=-2.6;x<=2.6;x+=0.2){ d+=(d?"L":"M")+X(x).toFixed(1)+" "+Y(x*x).toFixed(1)+" "; }
+    const xp=1.7, yp=xp*xp, m=2*xp;               // tangent at x=1.7 on y=x^2
+    const tx1=xp-1.4, tx2=xp+1.0;
+    return `<svg viewBox="0 0 210 190" role="img" aria-label="curve with tangent" style="max-width:220px">`+
+      `<line x1="8" y1="${oy}" x2="202" y2="${oy}" stroke="#bcccdc" stroke-width="1"/>`+
+      `<line x1="${ox}" y1="8" x2="${ox}" y2="184" stroke="#bcccdc" stroke-width="1"/>`+
+      `<path d="${d}" fill="none" stroke="#0f2a4a" stroke-width="2"/>`+
+      `<line x1="${X(tx1).toFixed(1)}" y1="${Y(yp+m*(tx1-xp)).toFixed(1)}" x2="${X(tx2).toFixed(1)}" y2="${Y(yp+m*(tx2-xp)).toFixed(1)}" stroke="#be123c" stroke-width="2"/>`+
+      `<circle cx="${X(xp).toFixed(1)}" cy="${Y(yp).toFixed(1)}" r="3" fill="#be123c"/>`+
+      `<text x="${(X(xp)+6).toFixed(1)}" y="${(Y(yp)-4).toFixed(1)}" font-size="12" fill="#be123c">P${pointLabel}</text>`+
+      `<text x="208" y="186" font-size="9" fill="#7c8ea4" text-anchor="end">tangent in red · not to scale</text>`+
+      `</svg>`;
+  }
+
+  // Velocity-time graph: straight line from (0,u) to (T,v). Read gradient (accel) & area (distance).
+  function vtGraph(u, v, T) {
+    const vbW=250, vbH=180, x0=38, x1=228, yTop=20, yBot=150;
+    const vmax=Math.max(u,v)*1.2+1, tmax=T*1.15;
+    const X=t=> x0 + t/tmax*(x1-x0);
+    const Y=val=> yBot - val/vmax*(yBot-yTop);
+    return `<svg viewBox="0 0 ${vbW} ${vbH}" role="img" aria-label="velocity-time graph" style="max-width:250px">`+
+      `<polygon points="${X(0)},${Y(0)} ${X(0)},${Y(u).toFixed(1)} ${X(T).toFixed(1)},${Y(v).toFixed(1)} ${X(T).toFixed(1)},${Y(0)}" fill="#eaf1fb"/>`+
+      `<line x1="${x0}" y1="${Y(0)}" x2="${x1}" y2="${Y(0)}" stroke="#334155" stroke-width="1.2"/>`+
+      `<line x1="${x0}" y1="${yTop}" x2="${x0}" y2="${yBot}" stroke="#334155" stroke-width="1.2"/>`+
+      `<line x1="${X(0)}" y1="${Y(u).toFixed(1)}" x2="${X(T).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#0f2a4a" stroke-width="2"/>`+
+      `<line x1="${X(T).toFixed(1)}" y1="${Y(0)}" x2="${X(T).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#94a3b8" stroke-dasharray="3 2"/>`+
+      `<text x="${X(T).toFixed(1)}" y="${Y(0)+13}" font-size="9" fill="#64748b" text-anchor="middle">${T}</text>`+
+      `<text x="${X(0)-5}" y="${Y(u).toFixed(1)+4}" font-size="9" fill="#64748b" text-anchor="end">${u}</text>`+
+      `<text x="${X(0)-5}" y="${Y(v).toFixed(1)+4}" font-size="9" fill="#64748b" text-anchor="end">${v}</text>`+
+      `<text x="${x1}" y="${Y(0)+13}" font-size="9" fill="#64748b" text-anchor="end">t (s)</text>`+
+      `<text x="${x0+3}" y="${yTop-6}" font-size="9" fill="#64748b">v (m/s)</text>`+
+      `</svg>`;
+  }
+
+  C["differentiation-applications"] = {
+    id: "differentiation-applications",
+    title: "Applications of Differentiation",
+
+    overview:
+      "<p>The derivative is a tool. With it you find the <strong>tangent and normal</strong> to a curve, locate <strong>stationary points</strong> and decide whether they are maxima or minima, handle <strong>rates of change</strong>, and analyse <strong>motion</strong> (velocity is the derivative of displacement; acceleration is the derivative of velocity).</p>" +
+      "<div class='callout key'>Stationary points: solve $\\dfrac{dy}{dx}=0$. Then $\\dfrac{d^2y}{dx^2}>0\\Rightarrow$ minimum, $<0\\Rightarrow$ maximum. In kinematics, $v=\\dfrac{ds}{dt}$ and $a=\\dfrac{dv}{dt}$.</div>" +
+      "<p class='no-print'><em>Press <strong>🔁 New numbers</strong> for a fresh version of any question.</em></p>",
+
+    notes: [
+      { heading: "1. Tangents and normals",
+        html:
+          "<p>At $x=a$ the gradient of the curve is $m=f'(a)$. The <strong>tangent</strong> has this gradient; the <strong>normal</strong> is perpendicular, gradient $-\\dfrac1m$. Use $y-y_1=m(x-x_1)$ with the point $(a,f(a))$.</p>" },
+      { heading: "2. Stationary points",
+        html:
+          "<p>A <strong>stationary point</strong> is where $\\dfrac{dy}{dx}=0$ — the tangent is horizontal. Solve that equation for $x$, then find $y$.</p>" },
+      { heading: "3. Nature of a stationary point",
+        html:
+          "<p>Use the second derivative at the point:</p>" +
+          "<ul><li>$\\dfrac{d^2y}{dx^2}>0\\Rightarrow$ <strong>minimum</strong>.</li>" +
+          "<li>$\\dfrac{d^2y}{dx^2}<0\\Rightarrow$ <strong>maximum</strong>.</li></ul>" +
+          "<p>(Or examine the sign change of $\\dfrac{dy}{dx}$ either side of the point.)</p>" },
+      { heading: "4. Kinematics",
+        html:
+          "<p>For a particle with displacement $s(t)$:</p>" +
+          "<div class='formula'>$v=\\dfrac{ds}{dt},\\qquad a=\\dfrac{dv}{dt}=\\dfrac{d^2s}{dt^2}$</div>" +
+          "<p>The particle is momentarily at rest when $v=0$.</p>" },
+      { heading: "5. Rates of change",
+        html:
+          "<p>If a quantity depends on another which changes with time, chain them: $\\dfrac{dA}{dt}=\\dfrac{dA}{dr}\\cdot\\dfrac{dr}{dt}.$</p>" }
+    ],
+
+    examples: [
+      { tag: "Tangent",
+        problem: "<p>Find the equation of the tangent to $y=x^2$ at $x=3$.</p>",
+        steps: ["$\\dfrac{dy}{dx}=2x$, so $m=6$; point $(3,9)$.",
+          "$y-9=6(x-3)\\Rightarrow y=6x-9.$"] },
+      { tag: "Stationary points",
+        problem: "<p>Find the stationary points of $y=x^3-3x$.</p>",
+        steps: ["$\\dfrac{dy}{dx}=3x^2-3=0\\Rightarrow x=\\pm1.$",
+          "$x=1\\Rightarrow y=-2$; $x=-1\\Rightarrow y=2.$"] },
+      { tag: "Nature",
+        problem: "<p>For $y=x^3-3x$, classify the point at $x=1$.</p>",
+        steps: ["$\\dfrac{d^2y}{dx^2}=6x$; at $x=1$ this is $6>0$, so it is a minimum."] },
+      { tag: "Kinematics",
+        problem: "<p>$s=t^3-6t^2+9t$. Find the velocity at $t=4$ and when the particle is at rest.</p>",
+        steps: ["$v=\\dfrac{ds}{dt}=3t^2-12t+9$; at $t=4$: $48-48+9=9.$",
+          "At rest: $3t^2-12t+9=0\\Rightarrow t=1$ or $t=3.$"] }
+    ],
+
+    practice: {
+      easy: [
+        { id: "da-e1", gen: (R) => {
+            const a=R.int(1,3), x0=R.intExcept(-3,3,0);
+            // y = a x^2 -> m = 2a x0
+            const m=2*a*x0, y0=a*x0*x0, c=y0-m*x0;
+            return { type:"numeric", answer:m, tol:0.001, placeholder:"tangent gradient", source:"Tangent gradient",
+              prompt:`${tangentDiagram('')}<br>Find the gradient of the tangent to $y=${a}x^2$ at $x=${x0}$.`,
+              solution:`<p>$\\dfrac{dy}{dx}=${2*a}x$; at $x=${x0}$: $m=${m}.$</p>` };
+          } },
+        { id: "da-e2", gen: (R) => {
+            const a=R.int(1,3), x0=R.intExcept(-3,3,0); const m=2*a*x0, y0=a*x0*x0, c=y0-m*x0;
+            return { type:"numeric", answer:c, tol:0.001, placeholder:"y-intercept of tangent", source:"Tangent equation",
+              prompt:`The tangent to $y=${a}x^2$ at $x=${x0}$ is $y=mx+c$. Find $c$.`,
+              solution:`<p>$m=${m}$, point $(${x0},${y0})$: $c=${y0}-${m}(${x0})=${c}.$</p>` };
+          } },
+        { id: "da-e3", gen: (R) => {
+            const pairs=[[-2,2],[-1,1],[-3,1],[-1,3],[1,3],[-3,-1],[0,2],[-2,0]]; const [r1,r2]=R.choice(pairs);
+            const p=-3*(r1+r2)/2, q=3*r1*r2; const rs=[r1,r2].sort((a,b)=>a-b);
+            return { type:"short", answer:[`x=${rs[0]}, x=${rs[1]}`, `${rs[0]}, ${rs[1]}`, `${rs[0]},${rs[1]}`], placeholder:"x-values of stationary points", source:"Stationary points",
+              prompt:`Find the $x$-coordinates of the stationary points of $y=${poly([[1,3],[p,2],[q,1]])}$.`,
+              solution:`<p>$\\dfrac{dy}{dx}=3x^2 ${sgn(2*p)}x ${sgn(q)}=0$, giving $x=${rs[0]}$ and $x=${rs[1]}.$</p>` };
+          } },
+        { id: "da-e4", gen: (R) => {
+            const a=R.int(1,3), b=R.intExcept(-6,6,0), c=R.intExcept(-6,6,0);
+            // s = a t^2 + b t + c -> v = 2a t + b ; at t0
+            const t0=R.int(1,5); const v=2*a*t0+b;
+            return { type:"numeric", answer:v, tol:0.001, placeholder:"velocity", source:"Kinematics: velocity",
+              prompt:`A particle has displacement $s=${poly([[a,2],[b,1],[c,0]],"t")}$. Find its velocity at $t=${t0}$.`,
+              solution:`<p>$v=\\dfrac{ds}{dt}=${poly([[2*a,1],[b,0]],"t")}$; at $t=${t0}$: $v=${v}.$</p>` };
+          } }
+      ],
+      medium: [
+        { id: "da-m1", gen: (R) => {
+            const pairs=[[-2,2],[-1,1],[1,3],[-3,-1],[0,2],[-2,0]]; const [r1,r2]=R.choice(pairs);
+            const p=-3*(r1+r2)/2, q=3*r1*r2; const x0=R.choice([r1,r2]);
+            const d2=6*x0+2*p; const nature=d2>0?"minimum":"maximum";
+            const { options, answer } = R.mc(nature==="minimum"?"Minimum":"Maximum", ["Minimum","Maximum"]);
+            return { type:"mcq", options, answer, source:"Nature of stationary point",
+              prompt:`For $y=${poly([[1,3],[p,2],[q,1]])}$, is the stationary point at $x=${x0}$ a maximum or a minimum?`,
+              solution:`<p>$\\dfrac{d^2y}{dx^2}=6x ${sgn(2*p)}$; at $x=${x0}$ this is $${d2}$, which is ${d2>0?"positive → minimum":"negative → maximum"}.</p>` };
+          } },
+        { id: "da-m2", gen: (R) => {
+            const a=R.int(1,2), b=R.intExcept(-6,-2,0), c=R.intExcept(2,8,0);
+            // s = a t^3 + ... keep v = 3a t^2 + 2b t + c? simpler: s cubic, find when v=0 with integer roots
+            const r1=R.int(1,2), r2=R.intExcept(3,5,r1);
+            // v = 3(t-r1)(t-r2) = 3t^2 -3(r1+r2)t + 3 r1 r2 ; s = t^3 - (3/2)(r1+r2) t^2 + 3 r1 r2 t
+            const p=-3*(r1+r2)/2, q=3*r1*r2; const rs=[r1,r2].sort((x,y)=>x-y);
+            return { type:"short", answer:[`t=${rs[0]}, t=${rs[1]}`, `${rs[0]}, ${rs[1]}`, `${rs[0]},${rs[1]}`], placeholder:"times when at rest", source:"Kinematics: at rest",
+              prompt:`A particle moves so that $s=${poly([[1,3],[p,2],[q,1]],"t")}$. Find the times when it is momentarily at rest.`,
+              solution:`<p>$v=\\dfrac{ds}{dt}=3t^2 ${sgn(2*p)}t ${sgn(q)}=0\\Rightarrow t=${rs[0]}$ or $t=${rs[1]}.$</p>` };
+          } },
+        { id: "da-m3", gen: (R) => {
+            const a=R.int(1,3), b=R.intExcept(-6,6,0), c=R.intExcept(-6,6,0); const t0=R.int(2,5);
+            // s = a t^3 + b t^2 + c t ; a(accel) = 6a t + 2b at t0
+            const acc=6*a*t0+2*b;
+            return { type:"numeric", answer:acc, tol:0.001, placeholder:"acceleration", source:"Kinematics: acceleration",
+              prompt:`A particle has displacement $s=${poly([[a,3],[b,2],[c,1]],"t")}$. Find its acceleration at $t=${t0}$.`,
+              solution:`<p>$v=${poly([[3*a,2],[2*b,1],[c,0]],"t")}$, $a=\\dfrac{dv}{dt}=${poly([[6*a,1],[2*b,0]],"t")}$; at $t=${t0}$: $${acc}.$</p>` };
+          } },
+        { id: "da-m4", gen: (R) => {
+            const a=R.int(1,2), x0=R.intExcept(-3,3,0); const m=2*a*x0;
+            const mn=-1/m;
+            return { type:"numeric", answer:R.round(mn,4), tol:0.01, placeholder:"normal gradient (3 d.p.)", source:"Normal gradient",
+              prompt:`Find the gradient of the normal to $y=${a}x^2$ at $x=${x0}$ (3 d.p.).`,
+              solution:`<p>Tangent gradient $=${m}$, so normal gradient $=-\\dfrac1{${m}}=${R.fmt(R.round(mn,4),4)}.$</p>` };
+          } }
+      ],
+      hard: [
+        { id: "da-h1", gen: (R) => {
+            const pairs=[[-2,2],[-1,1],[1,3],[-3,-1]]; const [r1,r2]=R.choice(pairs);
+            const p=-3*(r1+r2)/2, q=3*r1*r2; const x0=R.choice([r1,r2]);
+            const yv=evalT([[1,3],[p,2],[q,1]],x0);
+            return { type:"numeric", answer:yv, tol:0.001, placeholder:"the y-value", source:"Value at stationary point",
+              prompt:`Find the $y$-coordinate of the stationary point of $y=${poly([[1,3],[p,2],[q,1]])}$ at $x=${x0}$.`,
+              solution:`<p>Substitute $x=${x0}$: $y=${yv}.$ (Stationary because $\\dfrac{dy}{dx}=0$ there.)</p>` };
+          } },
+        { id: "da-h2", gen: (R) => {
+            // max area: rectangle perimeter P, area A = x(P/2 - x), max at x = P/4
+            const half=R.int(6,14); const P=2*half; const x=half/2; const A=x*(half-x);
+            return { type:"numeric", answer:A, tol:0.001, placeholder:"maximum area", source:"Optimization",
+              prompt:`A rectangle has perimeter $${P}$ cm. Using calculus, find its maximum possible area.`,
+              solution:`<p>Let width $x$; length $=${half}-x$. $A=x(${half}-x)$, $\\dfrac{dA}{dx}=${half}-2x=0\\Rightarrow x=${x}.$ Then $A=${x}(${half-x})=${A}$ cm².</p>` };
+          } },
+        { id: "da-h3", gen: (R) => {
+            // rate of change: circle area A=πr^2, dA/dt = 2πr dr/dt ; given dr/dt, r find dA/dt
+            const r=R.int(2,6), drdt=R.int(1,4); const dAdt=2*Math.PI*r*drdt;
+            return { type:"numeric", answer:R.round(dAdt,3), tol:0.05, placeholder:"dA/dt (3 s.f.)", source:"Related rates",
+              prompt:`The radius of a circle increases at $${drdt}$ cm/s. Find the rate of increase of its area when $r=${r}$ cm (3 s.f.).`,
+              solution:`<p>$A=\\pi r^2$, $\\dfrac{dA}{dt}=2\\pi r\\dfrac{dr}{dt}=2\\pi(${r})(${drdt})=${R.fmt(R.round(dAdt,3),3)}$ cm²/s.</p>` };
+          } },
+        { id: "da-h4", gen: (R) => {
+            const u=R.int(0,6), acc=R.int(2,5), T=R.int(3,6), v=u+acc*T;
+            return { type:"numeric", answer:acc, tol:0.001, placeholder:"acceleration (m/s²)", source:"Velocity-time graph",
+              prompt:`${vtGraph(u,v,T)}<br>The velocity-time graph shows a particle's motion. Find its acceleration (the gradient of the line).`,
+              solution:`<p>Acceleration $=$ gradient $=\\dfrac{${v}-${u}}{${T}}=${acc}$ m/s².</p>` };
+          } },
+        { id: "da-h5", gen: (R) => {
+            const u=R.int(0,6), acc=R.int(2,4), T=R.int(3,6), v=u+acc*T; const dist=(u+v)*T/2;
+            return { type:"numeric", answer:dist, tol:0.001, placeholder:"distance (m)", source:"Velocity-time graph",
+              prompt:`${vtGraph(u,v,T)}<br>Using the velocity-time graph, find the distance travelled (the area under the line).`,
+              solution:`<p>Distance $=$ area of the trapezium $=\\tfrac12(${u}+${v})(${T})=${dist}$ m.</p>` };
+          } }
+      ],
+      extension: [
+        { id: "da-x1", gen: (R) => {
+            // open box max volume: square base x, height from sheet? Use volume V = x^2(k - x)... keep simpler
+            // V = x(a-2x)^2 style is messy; use V = k x - x^3 form, dV/dx = k - 3x^2 = 0 -> x = sqrt(k/3)
+            const x=R.int(2,5); const k=3*x*x; const V=k*x-x*x*x;
+            return { type:"numeric", answer:x, tol:0.001, placeholder:"value of x for max", source:"Maximum value",
+              prompt:`A quantity is given by $V=${k}x-x^3$ for $x>0$. Find the value of $x$ that makes $V$ a maximum.`,
+              solution:`<p>$\\dfrac{dV}{dx}=${k}-3x^2=0\\Rightarrow x^2=${k/3}\\Rightarrow x=${x}.$ ($\\dfrac{d^2V}{dx^2}=-6x<0$, so it is a maximum.)</p>` };
+          } },
+        { id: "da-x2", gen: (R) => {
+            // tangent meets axes / equation: find where tangent crosses x-axis
+            const a=R.int(1,2), x0=R.int(1,3); const m=2*a*x0, y0=a*x0*x0; // tangent y - y0 = m(x-x0)
+            // crosses x-axis at y=0: x = x0 - y0/m
+            const xint=x0 - y0/m;
+            return { type:"numeric", answer:R.round(xint,4), tol:0.01, placeholder:"x-intercept of tangent", source:"Tangent meets x-axis",
+              prompt:`The tangent to $y=${a}x^2$ at $x=${x0}$ meets the $x$-axis. Find the $x$-coordinate of that point.`,
+              solution:`<p>Tangent: $y-${y0}=${m}(x-${x0})$. Set $y=0$: $x=${x0}-\\dfrac{${y0}}{${m}}=${R.fmt(R.round(xint,4),4)}.$</p>` };
+          } }
+      ]
+    },
+
+    pastpaper: [
+      { id: "da-pp1", gen: (R) => {
+          const a=R.int(1,3), x0=R.intExcept(-3,3,0); const m=2*a*x0, y0=a*x0*x0, c=y0-m*x0;
+          return { type:"numeric", answer:c, tol:0.001, source:"CSEC-style · tangent", placeholder:"y-intercept",
+            prompt:`Find the equation of the tangent to the curve $y=${a}x^2$ at the point where $x=${x0}$, in the form $y=mx+c$. State $c$.`,
+            solution:`<p>$m=${m}$, point $(${x0},${y0})$, so $y=${m}x ${sgn(c)}$; $c=${c}.$</p>` };
+        } },
+      { id: "da-pp2", gen: (R) => {
+          const pairs=[[-2,2],[-1,1],[1,3],[-3,-1],[0,2]]; const [r1,r2]=R.choice(pairs);
+          const p=-3*(r1+r2)/2, q=3*r1*r2; const rs=[r1,r2].sort((a,b)=>a-b);
+          return { type:"short", answer:[`x=${rs[0]}, x=${rs[1]}`, `${rs[0]}, ${rs[1]}`], source:"CSEC-style · stationary points", placeholder:"x-values",
+            prompt:`Find the coordinates (the $x$-values) of the stationary points of $y=${poly([[1,3],[p,2],[q,1]])}$.`,
+            solution:`<p>$\\dfrac{dy}{dx}=3x^2 ${sgn(2*p)}x ${sgn(q)}=0\\Rightarrow x=${rs[0]},${rs[1]}.$</p>` };
+        } },
+      { id: "da-pp3", gen: (R) => {
+          const a=R.int(1,2), b=R.intExcept(-8,-2,0), c=R.intExcept(2,10,0);
+          const r1=R.int(1,2), r2=R.intExcept(3,5,r1); const p=-3*(r1+r2)/2, q=3*r1*r2; const rs=[r1,r2].sort((x,y)=>x-y);
+          return { type:"short", answer:[`t=${rs[0]}, t=${rs[1]}`, `${rs[0]}, ${rs[1]}`], source:"Cambridge 0606-style · kinematics", placeholder:"times at rest",
+            prompt:`A particle moves in a straight line with displacement $s=${poly([[1,3],[p,2],[q,1]],"t")}$ metres at time $t$ seconds. Find the times when the particle is at rest.`,
+            solution:`<p>$v=3t^2 ${sgn(2*p)}t ${sgn(q)}=0\\Rightarrow t=${rs[0]}$ s or $t=${rs[1]}$ s.</p>` };
+        } }
+    ]
+  };
+})();

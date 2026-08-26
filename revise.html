@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f2a4a" />
+  <title>Mixed Revision · Diligent Add Maths</title>
+  <link rel="icon" href="assets/icons/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/vendor/katex/katex.min.css" />
+  <script defer src="assets/vendor/katex/katex.min.js"></script>
+  <script defer src="assets/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html">
+        <span class="logo">∑</span>
+        <span class="title">Diligent Add Maths<small>CSEC · Additional Mathematics</small></span>
+      </a>
+      <nav><a href="index.html">Topics</a><a href="search.html">Search</a><a href="revise.html">Mixed Revision</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="topic-head">
+      <div class="crumbs"><a href="index.html">All topics</a> › Mixed Revision</div>
+      <h1>Mixed Revision</h1>
+      <div class="sub">A randomised mixed set drawn from every published topic — just like sitting a paper. Press <strong>New numbers</strong> on any question for another version.</div>
+    </div>
+
+    <div class="note-section no-print">
+      <div class="answer-row" style="align-items:flex-end; gap:16px; flex-wrap:wrap;">
+        <label>Number of questions<br>
+          <select id="count" style="padding:9px 12px;border:1px solid var(--line);border-radius:8px;">
+            <option>5</option><option selected>10</option><option>15</option><option>20</option>
+          </select>
+        </label>
+        <label>Focus<br>
+          <select id="tier" style="padding:9px 12px;border:1px solid var(--line);border-radius:8px;">
+            <option value="all" selected>All levels</option>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+            <option value="extension">Very Difficult</option>
+            <option value="pastpaper">Past Papers</option>
+          </select>
+        </label>
+        <label>Topic<br>
+          <select id="topic" style="padding:9px 12px;border:1px solid var(--line);border-radius:8px;">
+            <option value="all" selected>All topics</option>
+          </select>
+        </label>
+        <button class="btn" id="generate">Generate set</button>
+        <button class="btn ghost" id="printw">🖨 Print worksheet</button>
+      </div>
+    </div>
+
+    <div id="set"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner"><span>Diligent Add Maths</span><a href="index.html">← Back to all topics</a></div>
+  </footer>
+
+  <script src="content/index.js"></script>
+  <script src="assets/js/rand.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/loader.js"></script>
+  <script>
+    // Mixed Revision draws across topics, so it waits for the whole bank.
+    DiligentLoader.boot("all", function () {
+      const TOPICS = (window.DILIGENT_TOPICS || []).filter(t => t.status === "live" && window.DILIGENT_CONTENT[t.id]);
+      const tierSel = document.getElementById("tier");
+      const topicSel = document.getElementById("topic");
+      const countSel = document.getElementById("count");
+      const setDiv = document.getElementById("set");
+
+      TOPICS.forEach(t => { const o = document.createElement("option"); o.value = t.id; o.textContent = t.title; topicSel.appendChild(o); });
+
+      function pool() {
+        const tier = tierSel.value, topic = topicSel.value;
+        const items = [];
+        TOPICS.forEach(t => {
+          if (topic !== "all" && topic !== t.id) return;
+          const c = window.DILIGENT_CONTENT[t.id];
+          const groups = tier === "all"
+            ? [...c.practice.easy, ...c.practice.medium, ...c.practice.hard, ...c.practice.extension, ...c.pastpaper]
+            : (tier === "pastpaper" ? c.pastpaper : c.practice[tier]) || [];
+          groups.forEach(q => items.push({ q, title: t.title, id: t.id }));
+        });
+        return items;
+      }
+
+      function generate() {
+        const n = parseInt(countSel.value, 10);
+        const p = pool();
+        setDiv.innerHTML = "";
+        if (!p.length) { setDiv.appendChild(Diligent.el("p", "tier-desc", "No questions match that selection.")); return; }
+        // shuffle a copy, take n (allow repeats only if pool smaller than n)
+        const chosen = [];
+        const bag = p.slice();
+        for (let i = 0; i < n; i++) {
+          if (!bag.length) bag.push(...p);
+          const idx = Math.floor(Math.random() * bag.length);
+          chosen.push(bag.splice(idx, 1)[0]);
+        }
+        chosen.forEach((item, i) => {
+          setDiv.appendChild(Diligent.buildQuestionCard(item.q, { label: `Q${i + 1} · ${item.title}`, topicId: item.id }));
+        });
+        Diligent.renderMath(setDiv);
+      }
+
+      function printWorksheet() {
+        const hidden = [];
+        document.querySelectorAll(".worked").forEach(n => { if (!n.hidden) { n.hidden = true; hidden.push(n); } });
+        window.print();
+        hidden.forEach(n => n.hidden = false);
+      }
+
+      document.getElementById("generate").addEventListener("click", generate);
+      document.getElementById("printw").addEventListener("click", printWorksheet);
+      generate(); // initial set
+    });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  </script>
+</body>
+</html>
