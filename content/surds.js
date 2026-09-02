@@ -17,6 +17,13 @@
     id: "surds",
     title: "Surds",
 
+    pitfalls: [
+      "Trying to add unlike surds: $\\sqrt2+\\sqrt3$ cannot be combined.",
+      "Assuming $\\sqrt{a+b}=\\sqrt a+\\sqrt b$ — it is not true.",
+      "Rationalising $\\dfrac1{p+\\sqrt q}$ with $\\dfrac{p+\\sqrt q}{p+\\sqrt q}$ instead of the conjugate $p-\\sqrt q$.",
+      "Not fully simplifying, e.g. leaving $\\sqrt{18}$ rather than $3\\sqrt2$.",
+    ],
+
     overview:
       "<p>A <strong>surd</strong> is an irrational root such as $\\sqrt2$ or $\\sqrt{5}$ left in exact form. Working with surds means <strong>simplifying</strong> them, <strong>combining</strong> like surds, and <strong>rationalising denominators</strong> so no root is left underneath.</p>" +
       "<div class='callout key'>Key rules: $\\sqrt{a}\\,\\sqrt{b}=\\sqrt{ab}$, $\\dfrac{\\sqrt a}{\\sqrt b}=\\sqrt{\\dfrac ab}$, and $(\\sqrt a)^2=a$. To simplify $\\sqrt N$, pull out the largest square factor.</div>" +

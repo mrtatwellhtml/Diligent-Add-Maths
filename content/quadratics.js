@@ -40,6 +40,13 @@
     id: "quadratics",
     title: "Quadratic Functions",
 
+    pitfalls: [
+      "Completing the square without first factoring out the leading coefficient when $a\\ne1$.",
+      "Vertex sign: $a(x+h)^2+k$ has its vertex at $x=-h$, not $x=h$.",
+      "Discriminant mix-up: $D>0$ gives two roots, $D=0$ one, $D<0$ none.",
+      "Sum of roots is $-\\dfrac{b}{a}$ (mind the minus); product is $\\dfrac{c}{a}$.",
+    ],
+
     overview:
       "<p>A quadratic function is $f(x)=ax^2+bx+c$ with $a\\ne0$. Its graph is a parabola. This topic covers the four things CSEC asks about a quadratic: <strong>completing the square</strong>, its <strong>maximum or minimum and range</strong>, the <strong>discriminant</strong> (the nature of the roots), and the <strong>sum and product of the roots</strong> — plus equations that reduce to a quadratic.</p>" +
       "<div class='callout key'>Completing the square, $a(x+h)^2+k$, tells you the vertex $(-h,k)$ at a glance, and the discriminant $D=b^2-4ac$ tells you how many real roots there are — all without a graph.</div>" +

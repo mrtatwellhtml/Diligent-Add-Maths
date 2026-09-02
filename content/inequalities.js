@@ -12,6 +12,13 @@
     id: "inequalities",
     title: "Inequalities",
 
+    pitfalls: [
+      "Reversing the answer: $(x-p)(x-q)<0$ is <em>between</em> the roots; $>0$ is <em>outside</em>.",
+      "Multiplying through by $(cx+d)$ whose sign is unknown, which can flip the inequality.",
+      "Not excluding the value that makes a denominator zero, even with $\\le$ or $\\ge$.",
+      "Forgetting to reverse the inequality when dividing by a negative number.",
+    ],
+
     overview:
       "<p>A <strong>quadratic inequality</strong> such as $x^2-x-6>0$ is solved by finding where the quadratic is zero (its <strong>critical values</strong>) and then deciding which regions between and beyond them satisfy the inequality. <strong>Rational inequalities</strong> like $\\dfrac{ax+b}{cx+d}>0$ work the same way, using the zeros of the top and bottom.</p>" +
       "<div class='callout key'>Factor, find the critical values, sketch or use a sign line, then read off the solution. For $(x-p)(x-q)<0$ the answer is <em>between</em> the roots; for $>0$ it is <em>outside</em> them.</div>" +

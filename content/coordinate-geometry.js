@@ -31,6 +31,13 @@
     id: "coordinate-geometry",
     title: "Coordinate Geometry",
 
+    pitfalls: [
+      "Perpendicular gradient is the negative reciprocal $-\\dfrac1m$, not $-m$ or $\\dfrac1m$.",
+      "Gradient formula upside-down: it is $\\dfrac{y_2-y_1}{x_2-x_1}$.",
+      "Mixing midpoint (add and halve) with gradient (subtract).",
+      "Losing a sign when rearranging $ax+by+c=0$ into $y=mx+c$.",
+    ],
+
     overview:
       "<p>The whole of straight-line coordinate geometry rests on the <strong>gradient</strong>. From it you write the equation of a line, decide whether two lines are parallel or perpendicular, and find where lines cross.</p>" +
       "<div class='callout key'>Gradient $m=\\dfrac{y_2-y_1}{x_2-x_1}$. Line through $(x_1,y_1)$: $y-y_1=m(x-x_1)$. Parallel lines have <em>equal</em> gradients; perpendicular lines have gradients whose product is $-1$.</div>" +

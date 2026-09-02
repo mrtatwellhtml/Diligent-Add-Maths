@@ -8,6 +8,13 @@
     id: "logarithms",
     title: "Logarithms",
 
+    pitfalls: [
+      "Writing $\\log(P+Q)=\\log P+\\log Q$ — false; the law is for products, $\\log(PQ)$.",
+      "$\\log_a b=c$ means $a^c=b$, not $a^b=c$.",
+      "Not rejecting solutions that make the argument of a logarithm $\\le0$.",
+      "Mixing $\\ln$ and $\\log_{10}$, or dropping the base, in one calculation.",
+    ],
+
     overview:
       "<p>A logarithm answers the question &ldquo;what power?&rdquo;. $\\log_a b=c$ means $a^c=b$. Logarithms turn multiplication into addition, so they simplify products, powers and — most importantly — let you solve equations where the unknown is an exponent.</p>" +
       "<div class='callout key'>$\\log_a b=c\\ \\Longleftrightarrow\\ a^c=b$. Laws: $\\log_a(PQ)=\\log_aP+\\log_aQ$, $\\log_a\\!\\frac PQ=\\log_aP-\\log_aQ$, $\\log_a P^b=b\\log_aP$, $\\log_a a=1$, $\\log_a1=0$.</div>" +

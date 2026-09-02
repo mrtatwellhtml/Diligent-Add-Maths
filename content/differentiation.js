@@ -26,6 +26,13 @@
     id: "differentiation",
     title: "Differentiation",
 
+    pitfalls: [
+      "Power rule: $\\dfrac{d}{dx}x^n=nx^{n-1}$ — bring the power down <em>and</em> reduce it by one.",
+      "Chain rule: forgetting to multiply by the inside's derivative, e.g. $\\dfrac{d}{dx}(3x+1)^4=12(3x+1)^3$.",
+      "Sign: $\\dfrac{d}{dx}\\cos ax=-a\\sin ax$ (the minus is often lost).",
+      "Differentiating a constant to anything other than $0$.",
+    ],
+
     overview:
       "<p>The <strong>derivative</strong> $\\dfrac{dy}{dx}$ (or $f'(x)$) measures the gradient of a curve — the rate at which $y$ changes with $x$. You learn to differentiate powers of $x$, sine and cosine, and combinations of them using the sum, chain, product and quotient rules.</p>" +
       "<div class='callout key'>$\\dfrac{d}{dx}x^n=nx^{n-1}$; $\\dfrac{d}{dx}\\sin ax=a\\cos ax$; $\\dfrac{d}{dx}\\cos ax=-a\\sin ax$. Sums differentiate term by term; constants come straight through a multiple.</div>" +

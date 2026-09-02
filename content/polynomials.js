@@ -45,6 +45,13 @@
     id: "polynomials",
     title: "Polynomials & the Factor Theorem",
 
+    pitfalls: [
+      "Sign of the test value: for $(x-a)$ substitute $x=a$, but for $(x+a)$ substitute $x=-a$.",
+      "Confusing the two theorems — a <em>remainder</em> is just $f(a)$ (usually non-zero); a <em>factor</em> needs $f(a)=0$.",
+      "For a divisor $(bx-a)$, substituting $x=a$ instead of $x=\\dfrac{a}{b}$.",
+      "Arithmetic with negatives, e.g. $(-2)^3=-8$, not $8$.",
+    ],
+
     overview:
       "<p>A <strong>polynomial</strong> in $x$ is a sum of terms of the form $ax^n$ where $n$ is a non-negative integer. This topic is about the arithmetic of polynomials and two powerful shortcuts — the <strong>Remainder Theorem</strong> and the <strong>Factor Theorem</strong> — that let you find remainders and factors without doing long division.</p>" +
       "<div class='callout key'><strong>The two theorems in one line:</strong> when $f(x)$ is divided by $(x-a)$, the remainder is $f(a)$; and $(x-a)$ is a factor of $f(x)$ exactly when $f(a)=0$.</div>" +

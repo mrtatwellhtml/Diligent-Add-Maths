@@ -29,6 +29,13 @@
     id: "circle",
     title: "The Circle",
 
+    pitfalls: [
+      "Centre sign: $(x+3)^2+(y-2)^2=r^2$ has centre $(-3,2)$.",
+      "Forgetting the square root: the right-hand side is $r^2$, so radius $=\\sqrt{r^2}$.",
+      "General form: centre $(-f,-g)$, radius $\\sqrt{f^2+g^2-c}$ — watch the signs and the $-c$.",
+      "Tangent gradient is the negative reciprocal of the radius gradient.",
+    ],
+
     overview:
       "<p>A circle is the set of points a fixed distance (the <strong>radius</strong>) from a fixed point (the <strong>centre</strong>). Its equation comes in two forms; from either you must read off the centre and radius, and then handle tangents, normals and where a line meets the circle.</p>" +
       "<div class='callout key'>$(x-a)^2+(y-b)^2=r^2$ has centre $(a,b)$, radius $r$. The expanded form $x^2+y^2+2fx+2gy+c=0$ has centre $(-f,-g)$ and radius $\\sqrt{f^2+g^2-c}$.</div>" +

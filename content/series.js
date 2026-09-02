@@ -9,6 +9,13 @@
     id: "series",
     title: "Sequences & Series",
 
+    pitfalls: [
+      "Off-by-one: $T_n=a+(n-1)d$, so the $12$th term uses $11d$, not $12d$.",
+      "Applying an AP formula to a GP (or vice-versa) — check for a common difference vs a common ratio.",
+      "Using $S_\\infty=\\dfrac a{1-r}$ when $|r|\\ge1$, where the series does not converge.",
+      "In $\\sum$, missing whether it starts at $r=0$ or $r=1$.",
+    ],
+
     overview:
       "<p>A <strong>sequence</strong> is an ordered list of terms; a <strong>series</strong> is their sum. The two you must know are <strong>arithmetic</strong> (constant difference $d$) and <strong>geometric</strong> (constant ratio $r$). For each you can write the $n$-th term and sum a given number of terms; a geometric series with $|r|<1$ also has a sum to infinity.</p>" +
       "<div class='callout key'>AP: $T_n=a+(n-1)d$, $S_n=\\tfrac n2[2a+(n-1)d]$. &nbsp; GP: $T_n=ar^{n-1}$, $S_n=\\dfrac{a(r^n-1)}{r-1}$, and if $|r|<1$, $S_\\infty=\\dfrac a{1-r}$.</div>" +

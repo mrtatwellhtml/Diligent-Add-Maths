@@ -27,6 +27,13 @@
     id: "data-analysis",
     title: "Data Analysis",
 
+    pitfalls: [
+      "Not ordering the data before finding the median or the quartiles.",
+      "Interquartile range is $Q_3-Q_1$; the semi-interquartile range halves it.",
+      "Using $(\\sum x)^2$ in place of $\\sum x^2$ in the variance formula.",
+      "For grouped data, forgetting to use the mid-interval value for $x$.",
+    ],
+
     overview:
       "<p>Summarising data means giving a <strong>centre</strong> (mean, median, mode) and a measure of <strong>spread</strong>. Add Maths adds the <strong>quartiles</strong> and <strong>percentiles</strong>, the <strong>interquartile</strong> and <strong>semi-interquartile</strong> ranges, and — the big one — <strong>variance</strong> and <strong>standard deviation</strong>, for both ungrouped and grouped data.</p>" +
       "<div class='callout key'>Interquartile range $=Q_3-Q_1$; semi-interquartile range $=\\tfrac12(Q_3-Q_1)$. Variance $\\sigma^2=\\dfrac{\\sum x^2}{n}-\\bar{x}^2$; standard deviation $\\sigma=\\sqrt{\\sigma^2}$.</div>" +

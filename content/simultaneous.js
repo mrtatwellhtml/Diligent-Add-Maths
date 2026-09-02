@@ -12,6 +12,13 @@
     id: "simultaneous",
     title: "Simultaneous Equations",
 
+    pitfalls: [
+      "Back-substituting into the <em>curve</em> instead of the <em>line</em> to find the second coordinate.",
+      "Pairing the wrong $x$ with the wrong $y$ — each solution is a matched pair.",
+      "Forgetting the second solution: a line usually meets a curve at two points.",
+      "For tangency, forgetting to bring the equation to $=0$ before setting $D=0$.",
+    ],
+
     overview:
       "<p>When one equation is <strong>linear</strong> and the other is <strong>non-linear</strong> (a quadratic curve or a circle), you solve the pair by <strong>substitution</strong>: rearrange the linear equation for one variable and put it into the non-linear one. The result is a quadratic in a single variable.</p>" +
       "<div class='callout key'>Substitute the line into the curve → solve the resulting quadratic → back-substitute into the <em>line</em> to get the matching second coordinates. Two solutions means the line cuts the curve twice; a repeated root means it is a tangent.</div>" +

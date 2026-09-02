@@ -20,7 +20,15 @@
   function numClose(a, b, tol) { return Math.abs(a - b) <= (tol == null ? 1e-6 : tol); }
 
   /* ---------- one interactive question (supports generators) ---------- */
-  function questionCard(qdef, i, tierLabel) {
+  function marksFor(q) {
+    if (typeof q.marks === "number") return q.marks;   // official past-paper marks
+    if (q.type === "mcq") return 1;
+    if (q.type === "short") { const a = Array.isArray(q.answer) ? q.answer[0] : q.answer; return /,| and |;/.test(String(a)) ? 4 : 3; }
+    return 2; // numeric: a method mark + an accuracy mark
+  }
+
+  function questionCard(qdef, i, tierLabel, opts) {
+    opts = opts || {};
     const card = Diligent.el("div", "q-card");
     card.dataset.qid = qdef.id;
 
@@ -29,6 +37,9 @@
     const srcSpan = Diligent.el("span", "q-source");
     srcSpan.style.display = "none";
     head.appendChild(srcSpan);
+    const marksChip = Diligent.el("span", "q-source");
+    marksChip.style.display = "none";
+    head.appendChild(marksChip);
     if (qdef.gen) {
       const nb = Diligent.el("button", "btn ghost", "🔁 New numbers");
       nb.style.marginLeft = "auto";
@@ -48,6 +59,7 @@
       const src = q.source || qdef.source;
       if (src) { srcSpan.textContent = src; srcSpan.style.display = ""; }
       else srcSpan.style.display = "none";
+      if (opts.markscheme) { const m = marksFor(q); marksChip.textContent = "[" + m + " mark" + (m === 1 ? "" : "s") + "]"; marksChip.style.display = ""; marksChip.style.fontWeight = "700"; }
 
       body.innerHTML = "";
       body.appendChild(Diligent.el("div", "q-prompt", q.prompt));
@@ -100,7 +112,10 @@
 
       const worked = Diligent.el("div", "worked");
       worked.hidden = true;
-      worked.innerHTML = `<strong>Worked solution</strong>${q.solution || "<p>Solution coming soon.</p>"}`;
+      const official = opts.markscheme && q.official;
+      const wLabel = official ? "Official Cambridge mark scheme" : (opts.markscheme ? "Mark scheme &middot; model answer" : "Worked solution");
+      const msNote = opts.markscheme ? `<div style="font-size:.78rem;color:var(--muted);margin:4px 0 8px;">${official ? "The official published mark scheme. " : ""}Each valid method step earns an <strong>M</strong> mark; each correct result earns an <strong>A</strong> mark (an A needs its M). A correct standalone statement earns a <strong>B</strong> mark.</div>` : "";
+      worked.innerHTML = `<strong>${wLabel}</strong>${msNote}${q.solution || "<p>Solution coming soon.</p>"}`;
       body.appendChild(worked);
 
       check.addEventListener("click", () => {
@@ -142,20 +157,24 @@
   }
 
   /* ---------- worked example ---------- */
+  // Scaffolded worked example: steps reveal one at a time (Bloom-style
+  // guided practice), or all at once. Try it yourself before each reveal.
   function exampleCard(ex, i) {
     const card = Diligent.el("div", "example");
     card.appendChild(Diligent.el("h3", null, `Example ${i + 1}${ex.tag ? " · " + ex.tag : ""}`));
     card.appendChild(Diligent.el("div", "problem", ex.problem));
-    const reveal = Diligent.el("button", "reveal-btn", "Show worked solution");
     const sol = Diligent.el("div", "solution");
-    sol.hidden = true;
-    sol.innerHTML = ex.steps.map(s => `<div class="step">${s}</div>`).join("");
-    reveal.addEventListener("click", () => {
-      sol.hidden = !sol.hidden;
-      reveal.textContent = sol.hidden ? "Show worked solution" : "Hide worked solution";
-      Diligent.renderMath(sol);
-    });
-    card.appendChild(reveal);
+    const steps = ex.steps.map(s => { const d = Diligent.el("div", "step"); d.innerHTML = s; d.hidden = true; return d; });
+    steps.forEach(d => sol.appendChild(d));
+    let shown = 0;
+    const btnRow = Diligent.el("div", "answer-row");
+    const next = Diligent.el("button", "reveal-btn", `Show first step (0/${steps.length})`);
+    const all = Diligent.el("button", "btn ghost", "Reveal all");
+    btnRow.appendChild(next); btnRow.appendChild(all);
+    function updateLabel() { next.textContent = shown < steps.length ? `Show next step (${shown}/${steps.length})` : "✓ All steps shown"; if (shown >= steps.length) next.disabled = true; }
+    next.addEventListener("click", () => { if (shown < steps.length) { steps[shown].hidden = false; shown++; Diligent.renderMath(sol); } updateLabel(); });
+    all.addEventListener("click", () => { steps.forEach(d => d.hidden = false); shown = steps.length; updateLabel(); Diligent.renderMath(sol); });
+    card.appendChild(btnRow);
     card.appendChild(sol);
     return card;
   }
@@ -168,7 +187,7 @@
         if (!n.hidden) { n.hidden = true; hidden.push(n); }
       });
     } else {
-      document.querySelectorAll(".worked, .solution").forEach(n => { n.hidden = false; });
+      document.querySelectorAll(".worked, .solution, .step").forEach(n => { n.hidden = false; });
       Diligent.renderMath(document.body);
     }
     const prev = document.title;
@@ -186,12 +205,13 @@
     <div class="sub">${meta.form} · ${meta.term} · ${meta.blurb}</div>
     <div class="syll">CSEC Syllabus objectives: ${meta.syllabus.join(", ")}</div>`;
 
-  const tabs = [
-    { key: "notes", label: "Notes" },
-    { key: "examples", label: "Worked Examples" },
-    { key: "practice", label: "Practice" },
-    { key: "pastpaper", label: "Past Papers" }
-  ];
+  const hasPractice = content.practice && ["easy", "medium", "hard", "extension"].some(k => (content.practice[k] || []).length);
+  const hasExamples = (content.examples || []).length;
+  const hasPast = (content.pastpaper || []).length;
+  const tabs = [{ key: "notes", label: "Notes" }];
+  if (hasExamples) tabs.push({ key: "examples", label: "Worked Examples" });
+  if (hasPractice) tabs.push({ key: "practice", label: "Practice" });
+  if (hasPast) tabs.push({ key: "pastpaper", label: content.examMode ? "Exam Questions" : "Past Papers" });
   const tabBar = document.getElementById("tab-bar");
   const panels = document.getElementById("panels");
 
@@ -218,6 +238,13 @@
     s.innerHTML = `<h2>${sec.heading}</h2>${sec.html}`;
     pNotes.appendChild(s);
   });
+  if (content.pitfalls && content.pitfalls.length) {
+    const s = Diligent.el("div", "note-section");
+    s.innerHTML = `<h2>⚠ Common mistakes</h2><p class="tier-desc">Where students most often lose marks on this topic — check yourself against each one.</p>` +
+      `<div class="callout warn"><ul style="margin:0;padding-left:20px;">` +
+      content.pitfalls.map(p => `<li style="margin:6px 0;">${p}</li>`).join("") + `</ul></div>`;
+    pNotes.appendChild(s);
+  }
   panels.appendChild(pNotes);
 
   // EXAMPLES
@@ -229,10 +256,10 @@
   // PRACTICE (tiers)
   const pPr = Diligent.el("div", "tab-panel"); pPr.id = "panel-practice";
   const tierMeta = [
-    { key: "easy", label: "Easy", desc: "Build fluency with the core method." },
-    { key: "medium", label: "Medium", desc: "Standard exam techniques and multi-step work." },
-    { key: "hard", label: "Hard", desc: "Harder, exam-level multi-step problems." },
-    { key: "extension", label: "Very Difficult", desc: "Above the exam — deeper reasoning and manipulation." }
+    { key: "easy", label: "Easy", desc: "🟢 Bloom: Remember & Understand — recall the rule and apply it in a single step." },
+    { key: "medium", label: "Medium", desc: "🔵 Bloom: Apply — use the standard method on a routine exam problem." },
+    { key: "hard", label: "Hard", desc: "🟠 Bloom: Analyse — choose and combine methods in a multi-step, worded problem." },
+    { key: "extension", label: "Very Difficult", desc: "🔴 Bloom: Evaluate & Create — justify, generalise and reason beyond the exam." }
   ];
   const tierNav = Diligent.el("div", "tier-nav");
   const tierHolder = Diligent.el("div");
@@ -246,6 +273,7 @@
     });
     tierNav.appendChild(b);
   });
+  pPr.appendChild(Diligent.el("p", "tier-desc", "The four tiers climb Bloom's taxonomy — from recalling a rule to reasoning beyond the exam. Start where you're comfortable and work up the ladder."));
   pPr.appendChild(tierNav);
   pPr.appendChild(tierHolder);
 
@@ -272,18 +300,28 @@
 
   // PAST PAPERS
   const pPP = Diligent.el("div", "tab-panel"); pPP.id = "panel-pastpaper";
-  pPP.appendChild(Diligent.el("p", "tier-desc", "Real examination questions drawn from CSEC and Cambridge past papers, with full worked solutions."));
+  pPP.appendChild(Diligent.el("p", "tier-desc", content.examMode
+    ? "Real Cambridge 0606 examination questions with the official published mark scheme and the exact marks available."
+    : "Examination-style questions in the manner of CSEC and Cambridge 0606 papers. Each shows an indicative mark and a mark-scheme model answer."));
+  const msKey = Diligent.el("div", "note-section");
+  msKey.innerHTML = `<h2 style="font-size:1.05rem;">How the mark scheme works</h2>` +
+    `<div class="callout"><strong>Mark types:</strong> <strong>M</strong> — method (a valid method applied); ` +
+    `<strong>A</strong> — accuracy (a correct answer or intermediate step; an A mark needs its M); ` +
+    `<strong>B</strong> — an independent correct result or statement. ` +
+    `<br><strong>Common abbreviations (Cambridge):</strong> <em>cao</em> correct answer only &middot; <em>oe</em> or equivalent &middot; ` +
+    `<em>ft</em> follow through after an error &middot; <em>awrt</em> answers which round to &middot; <em>isw</em> ignore subsequent working &middot; <em>soi</em> seen or implied.</div>`;
+  pPP.appendChild(msKey);
   const ppToolbar = Diligent.el("div", "toolbar");
   const ppPrint = Diligent.el("button", "btn ghost", "🖨 Print worksheet");
-  const ppPrintS = Diligent.el("button", "btn ghost", "🖨 Print with answers");
+  const ppPrintS = Diligent.el("button", "btn ghost", "🖨 Print with mark scheme");
   ppToolbar.appendChild(ppPrint); ppToolbar.appendChild(ppPrintS);
   pPP.appendChild(ppToolbar);
-  (content.pastpaper || []).forEach((q, i) => pPP.appendChild(questionCard(q, i, "Q")));
+  (content.pastpaper || []).forEach((q, i) => pPP.appendChild(questionCard(q, i, "Q", { markscheme: true })));
   ppPrint.addEventListener("click", () => printSet(null, "Past paper worksheet", false));
   ppPrintS.addEventListener("click", () => printSet(null, "Past paper with answers", true));
   panels.appendChild(pPP);
 
   // initial tier
-  showTier("easy");
+  if (hasPractice) showTier("easy");
   Diligent.renderMath(document.body);
 })();

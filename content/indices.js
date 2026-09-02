@@ -9,6 +9,13 @@
     id: "indices",
     title: "Indices & Exponential Equations",
 
+    pitfalls: [
+      "Adding indices when you should multiply: $(x^m)^n=x^{mn}$, not $x^{m+n}$.",
+      "Negative index errors: $a^{-n}=\\dfrac1{a^n}$, not $-a^n$.",
+      "Fractional index: $a^{m/n}=(\\sqrt[n]{a})^m$ — the denominator is the root.",
+      "Equating exponents only works once the bases are made the same.",
+    ],
+
     overview:
       "<p>Indices (powers) obey a small set of laws that turn products, quotients and powers of powers into simple arithmetic on the exponents. Mastering them lets you simplify expressions and, crucially, solve <strong>exponential equations</strong> — equations where the unknown is in the power.</p>" +
       "<div class='callout key'>The laws: $a^m a^n=a^{m+n}$, $\\dfrac{a^m}{a^n}=a^{m-n}$, $(a^m)^n=a^{mn}$, $a^0=1$, $a^{-n}=\\dfrac1{a^n}$, and $a^{1/n}=\\sqrt[n]{a}$.</div>" +

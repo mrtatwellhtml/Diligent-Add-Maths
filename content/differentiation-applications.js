@@ -54,6 +54,13 @@
     id: "differentiation-applications",
     title: "Applications of Differentiation",
 
+    pitfalls: [
+      "Normal gradient is $-\\dfrac1m$ where $m$ is the tangent gradient.",
+      "Stationary points come from $\\dfrac{dy}{dx}=0$, not $\\dfrac{d^2y}{dx^2}=0$.",
+      "Second-derivative test: $>0$ is a minimum, $<0$ is a maximum.",
+      "Kinematics mix-up: velocity is $\\dfrac{ds}{dt}$, acceleration is $\\dfrac{dv}{dt}$.",
+    ],
+
     overview:
       "<p>The derivative is a tool. With it you find the <strong>tangent and normal</strong> to a curve, locate <strong>stationary points</strong> and decide whether they are maxima or minima, handle <strong>rates of change</strong>, and analyse <strong>motion</strong> (velocity is the derivative of displacement; acceleration is the derivative of velocity).</p>" +
       "<div class='callout key'>Stationary points: solve $\\dfrac{dy}{dx}=0$. Then $\\dfrac{d^2y}{dx^2}>0\\Rightarrow$ minimum, $<0\\Rightarrow$ maximum. In kinematics, $v=\\dfrac{ds}{dt}$ and $a=\\dfrac{dv}{dt}$.</div>" +

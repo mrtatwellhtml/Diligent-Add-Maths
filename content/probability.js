@@ -10,6 +10,13 @@
     id: "probability",
     title: "Probability",
 
+    pitfalls: [
+      "Adding without the overlap: $P(A\\cup B)=P(A)+P(B)-P(A\\cap B)$.",
+      "Assuming events are mutually exclusive ($P(A\\cap B)=0$) when they are not.",
+      "Without replacement, the second denominator drops by one.",
+      "Conditional probability is $\\dfrac{P(A\\cap B)}{P(B)}$ — dividing by the wrong event.",
+    ],
+
     overview:
       "<p>Probability measures how likely an event is, on a scale from $0$ (impossible) to $1$ (certain). For equally likely outcomes it is a simple count; the laws then let you combine events with <strong>and</strong>, <strong>or</strong> and <strong>given that</strong>.</p>" +
       "<div class='callout key'>$P(A)=\\dfrac{\\text{favourable}}{\\text{total}}$; $P(A')=1-P(A)$; $P(A\\cup B)=P(A)+P(B)-P(A\\cap B)$; $P(A\\mid B)=\\dfrac{P(A\\cap B)}{P(B)}$.</div>" +

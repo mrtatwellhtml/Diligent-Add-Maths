@@ -48,6 +48,13 @@
     id: "trigonometry",
     title: "Trigonometry",
 
+    pitfalls: [
+      "Giving only one solution — in $0^\\circ\\le\\theta\\le360^\\circ$ there are usually two.",
+      "Wrong quadrant/sign — use CAST (e.g. $\\cos$ is positive in Q1 and Q4).",
+      "Amplitude is the coefficient $a$; period is $\\dfrac{360^\\circ}{k}$.",
+      "Identity slip: $\\cos2\\theta=1-2\\sin^2\\theta$, not $1-\\sin^2\\theta$.",
+    ],
+
     overview:
       "<p>Add Maths trigonometry goes beyond right-angled triangles: you learn the <strong>exact values</strong> of special angles, the fundamental <strong>identities</strong>, the <strong>compound-</strong> and <strong>double-angle</strong> formulae, and how to <strong>solve trigonometric equations</strong> over a given range.</p>" +
       "<div class='callout key'>$\\sin^2\\theta+\\cos^2\\theta=1$; $\\tan\\theta=\\dfrac{\\sin\\theta}{\\cos\\theta}$; $\\sin2\\theta=2\\sin\\theta\\cos\\theta$; $\\cos2\\theta=1-2\\sin^2\\theta$.</div>" +

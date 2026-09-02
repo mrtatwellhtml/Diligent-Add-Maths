@@ -27,6 +27,13 @@
     id: "radians",
     title: "Radian Measure",
 
+    pitfalls: [
+      "$l=r\\theta$ and $A=\\tfrac12r^2\\theta$ need $\\theta$ in <em>radians</em>, not degrees.",
+      "Converting the wrong way: degrees to radians is $\\times\\dfrac{\\pi}{180}$.",
+      "Dropping the $\\tfrac12$ in the sector-area formula.",
+      "Segment $=\\tfrac12r^2(\\theta-\\sin\\theta)$ — the $\\sin\\theta$ is often left out.",
+    ],
+
     overview:
       "<p>A <strong>radian</strong> is the angle subtended at the centre of a circle by an arc equal in length to the radius. Radians make the arc-length and sector-area formulas beautifully simple, and they are the units calculus uses for trigonometric functions.</p>" +
       "<div class='callout key'>$\\pi\\text{ rad}=180^\\circ$. Arc length $l=r\\theta$; sector area $A=\\tfrac12 r^2\\theta$; segment area $=\\tfrac12 r^2(\\theta-\\sin\\theta)$ — with $\\theta$ in <strong>radians</strong>.</div>" +

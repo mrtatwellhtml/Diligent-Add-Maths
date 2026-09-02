@@ -50,5 +50,13 @@
   { id: "data-analysis", title: "Data Analysis", strand: "Probability & Statistics", form: "CSEC Additional Mathematics", term: "Section 4A", diagram: true, status: "live",
     blurb: "Quartiles and percentiles, interquartile and semi-interquartile range, and variance & standard deviation of ungrouped and grouped data.", syllabus: ["4.A.2","4.A.6","4.A.7"] },
   { id: "probability", title: "Probability", strand: "Probability & Statistics", form: "CSEC Additional Mathematics", term: "Section 4B", diagram: false, status: "live",
-    blurb: "Classical probability, the laws of probability, the addition rule, mutually exclusive events, and conditional probability.", syllabus: ["4.B.2","4.B.3","4.B.4","4.B.5","4.B.6"] }
+    blurb: "Classical probability, the laws of probability, the addition rule, mutually exclusive events, and conditional probability.", syllabus: ["4.B.2","4.B.3","4.B.4","4.B.5","4.B.6"] }  ,
+  /* ===== EXAM PRACTICE — real past-paper questions ===== */
+  { id: "authentic-papers", title: "Authentic Past Papers", strand: "Exam Practice", form: "CSEC Additional Mathematics", term: "Cambridge 0606", diagram: false, status: "live",
+    blurb: "Real Cambridge 0606 examination questions with the official published mark schemes — genuine exam practice aligned to CSEC Add Maths.", syllabus: ["Past papers"] }  ,
+  { id: "paper-0606-w18", title: "Past Paper · 0606 Nov 2018", strand: "Exam Practice", form: "CSEC Additional Mathematics", term: "Cambridge 0606", diagram: false, status: "live",
+    blurb: "Real Cambridge 0606 (Nov 2018) questions with the official mark scheme — trig equations, integration, product & chain rules.", syllabus: ["Past papers"] },
+  { id: "paper-0606-s19", title: "Past Paper · 0606 June 2019", strand: "Exam Practice", form: "CSEC Additional Mathematics", term: "Cambridge 0606", diagram: false, status: "live",
+    blurb: "Real Cambridge 0606 (June 2019) questions with the official mark scheme — trig, non-calculator algebra, exponentials, indices, radians.", syllabus: ["Past papers"] }
+
 ];

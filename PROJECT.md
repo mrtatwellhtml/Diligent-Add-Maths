@@ -195,3 +195,67 @@ precached in `sw.js`. Cache bumped to `diligent-am-v8`.
 **Validated** in a headless browser: dashboard renders, hint toggles, checking
 records XP + toast, first-try Very-Difficult = 60 XP + badge unlock, exam batch
 recorded, no page errors.
+
+---
+
+## 12. Pedagogy upgrade — Bloom, scaffolding, mistakes, mark scheme (2026-08-26)
+
+From a teacher's feedback. All in `assets/js/topic.js` + a `pitfalls` field per content file.
+
+- **Bloom's taxonomy on the tiers** — Easy = Remember/Understand, Medium = Apply,
+  Hard = Analyse, Very Difficult = Evaluate/Create, with an explainer above the
+  tier buttons.
+- **Scaffolded worked examples** — steps now reveal one at a time ("Show next
+  step (n/N)") or all at once, so students self-check before each reveal.
+- **Common mistakes** — each topic has a `pitfalls: [ ... ]` array (4 authentic
+  misconceptions, KaTeX ok), rendered as a "⚠ Common mistakes" block in Notes.
+- **Mark scheme + model answers** — Past Papers show a per-question indicative
+  mark chip `[N marks]`, a "How the mark scheme works" box, and each solution is
+  framed as "Mark scheme · model answer" with the M/A/B rule. Conventions
+  (M method, A accuracy, B independent; cao/oe/ft/awrt/isw/soi) were taken from
+  the real **Cambridge 0606 mark schemes** in `Additional Mathematics (0606)`.
+  Marks are indicative (questions are randomized generators, not verbatim past
+  papers), and `marksFor()` in topic.js sets them by type (mcq 1, numeric 2,
+  short 3, multi-part 4).
+
+Cache bumped to `diligent-am-v10`. All checks green; engine changes verified in a
+headless browser (pitfalls block, step reveal, Bloom text, mark-scheme key, marks
+chip, model-answer label — no errors).
+
+---
+
+## 13. Authentic Past Papers topic (2026-08-26)
+
+New topic `content/authentic-papers.js` (id `authentic-papers`, strand "Exam
+Practice") — **15 real Cambridge 0606/12 May/June 2018 questions** transcribed
+verbatim (read from the PDFs for accuracy) with their **official published mark
+schemes** as the model answers. Each carries `official:true`, its real `marks`
+total, and a `source` citation. Covers period, discriminant range, reduction to
+linear form, kinematics with ln, quotient-rule stationary point, exponential
+growth, trig equations, and log laws — all in CSEC Add Maths scope.
+
+Engine support added to `topic.js`:
+- `marksFor()` now prefers `q.marks` (official) over the type heuristic.
+- Past-paper solution header reads "Official Cambridge mark scheme" when
+  `q.official`, else "Mark scheme · model answer".
+- **Tabs are now dynamic** — a tab only shows if it has content, so this
+  exam-only topic shows Notes / Worked Examples / Exam Questions (no empty
+  Practice tab). `content.examMode:true` also relabels the tab "Exam Questions".
+
+To extend: read more QP+MS PDFs from `Additional Mathematics (0606)` (and the
+CSEC papers, though those are scans) and add more entries to the `pastpaper`
+array, or create further `examMode` topics per paper/year. Cache bumped to v11.
+
+### 13a. More authentic papers (2026-08-26)
+
+Two more exam-practice topics added, same pattern (read from the PDFs, official
+mark schemes, `official:true` + real `marks`):
+- `paper-0606-w18` — Cambridge 0606/12 Oct/Nov 2018 (4 Q, 19 marks): trig
+  equation, curve from d²y/dx², product rule with ln, chain-rule integration.
+- `paper-0606-s19` — Cambridge 0606/12 May/June 2019 (7 Q, 19 marks): trig sets,
+  no-calculator curve/line intersection, exponentials → quadratic, indices,
+  simultaneous with fractional indices, radian arc length.
+
+Three authentic papers now live under the "Exam Practice" strand
+(`authentic-papers` = s18/12, plus the two above). Cache v12. Site total: 22
+content topics, 395 questions, all machine-verified (logic + KaTeX).

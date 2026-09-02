@@ -14,6 +14,13 @@
     id: "integration",
     title: "Integration",
 
+    pitfalls: [
+      "Forgetting the $+C$ on an indefinite integral.",
+      "$\\int x^n\\,dx=\\dfrac{x^{n+1}}{n+1}$ — the division by the new power is often missed.",
+      "For $\\int(ax+b)^n\\,dx$, forgetting the extra $\\div a$.",
+      "Sign: $\\int\\sin ax\\,dx=-\\tfrac1a\\cos ax+C$.",
+    ],
+
     overview:
       "<p><strong>Integration</strong> is the reverse of differentiation: it recovers a function from its rate of change, and it measures accumulated quantities such as area. An indefinite integral carries a constant $+C$; a <strong>definite</strong> integral between limits gives a number.</p>" +
       "<div class='callout key'>$\\displaystyle\\int x^n\\,dx=\\dfrac{x^{n+1}}{n+1}+C$ (for $n\\ne-1$). Definite: $\\displaystyle\\int_a^b f(x)\\,dx=F(b)-F(a)$ where $F'=f$.</div>" +

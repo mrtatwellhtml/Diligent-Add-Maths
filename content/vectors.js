@@ -32,6 +32,13 @@
     id: "vectors",
     title: "Vectors",
 
+    pitfalls: [
+      "Displacement $\\overrightarrow{AB}=\\mathbf b-\\mathbf a$ (end minus start).",
+      "Magnitude squares both components: $\\sqrt{x^2+y^2}$, not $x+y$.",
+      "Perpendicular $\\Rightarrow$ dot product $0$; parallel $\\Rightarrow$ scalar multiple — don't swap these.",
+      "Dropping a negative when computing a component dot product.",
+    ],
+
     overview:
       "<p>A vector has both magnitude and direction. In two dimensions you write it in components, $\\begin{pmatrix}x\\\\y\\end{pmatrix}$ or $x\\mathbf{i}+y\\mathbf{j}$. You add and subtract componentwise, scale by a number, find length and direction, and use the <strong>scalar (dot) product</strong> to get angles and to test for perpendicular vectors.</p>" +
       "<div class='callout key'>$|\\mathbf{a}|=\\sqrt{x^2+y^2}$; $\\mathbf{a}\\cdot\\mathbf{b}=x_1x_2+y_1y_2=|\\mathbf{a}||\\mathbf{b}|\\cos\\theta$. Perpendicular $\\Leftrightarrow \\mathbf{a}\\cdot\\mathbf{b}=0$; parallel $\\Leftrightarrow$ one is a scalar multiple of the other.</div>" +

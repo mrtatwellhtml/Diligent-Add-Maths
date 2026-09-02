@@ -14,6 +14,13 @@
     id: "integration-applications",
     title: "Applications of Integration",
 
+    pitfalls: [
+      "Volume of revolution uses $y^2$: $V=\\pi\\int y^2\\,dx$ — squaring is often skipped.",
+      "Area below the $x$-axis is negative in a definite integral; take the modulus for distance.",
+      "Not fixing $C$ from the given point when recovering a curve or kinematics.",
+      "Confusing area $\\int y\\,dx$ with volume $\\pi\\int y^2\\,dx$.",
+    ],
+
     overview:
       "<p>A definite integral accumulates a quantity. Three standard uses: the <strong>area</strong> under a curve, the <strong>volume</strong> when a region is rotated about the $x$-axis, and <strong>kinematics</strong> — recovering velocity from acceleration and displacement from velocity.</p>" +
       "<div class='callout key'>Area $=\\displaystyle\\int_a^b y\\,dx$. Volume of revolution about the $x$-axis $=\\displaystyle\\pi\\int_a^b y^2\\,dx$. Kinematics: $v=\\int a\\,dt$, $s=\\int v\\,dt$ (fix the constant from the initial conditions).</div>" +
