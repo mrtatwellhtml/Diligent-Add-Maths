@@ -2,9 +2,49 @@
 
 > **What this is:** a study website + installable PWA for **CSEC Additional Mathematics**, built on the same engine as the sister site *Diligent Mathematics*. Content is data: each topic is a file `content/<id>.js` assigning `window.DILIGENT_CONTENT["<id>"]`, and the engine (`assets/js/*.js`) turns it into notes, worked examples, four tiers of **randomized** practice, and past-paper questions with instant grading, an exam mode, mixed revision, search, and an offline service worker.
 >
-> **Status (this build):** **All 19 CSEC Add Maths syllabus topics are live.** **369 randomized question generators**, every one machine-verified. Coverage reaches every syllabus objective in read/calculate form, including **graph-READING** questions with generated plots: read the roots & axis of symmetry off a **quadratic graph**, read the amplitude & period off a **sin/cos graph**, and read acceleration (gradient) & distance (area) off a **velocity-time graph**. The only things NOT auto-graded are the freehand **graph-PRODUCTION** skill (drawing the curve yourself) and *writing out* an identity proof — genuinely pencil-and-paper. Earlier refinement pass also added: all-quadrant (CAST) evaluation, simplifying trig identities, rational algebraic expressions, reduction to linear form, types of data, stem-and-leaf reading, and relative frequency. Two checks are green across all topics: `am-verify.js` (logic — no throws, valid MCQ indices, finite numeric answers, no `undefined`/`NaN`) and `am-render-check.js` (every `$…$` math span rendered through the real KaTeX with `throwOnError`). Practice questions are randomized generators modelled on CSEC and Cambridge 0606 examination styles, so the numbers are fresh on every **🔁 New numbers** press and full worked solutions reveal on demand.
+> **Status (this build):** **21 CSEC Add Maths topics are live** — the full syllabus plus a dedicated **Functions** unit (§1: domain/range, one-to-one vs many-to-one, composite, inverse, reflection in y = x) and a dedicated **Kinematics** unit (motion as calculus: v = ds/dt, a = dv/dt, s = ∫v dt, v–t graphs, instantaneous rest, maximum height), pulled out of the calculus-applications topics so students can find it directly. **401 randomized question generators**, every one machine-verified. The site now also has a **diagnostic entry test**, a **home study-plan dashboard** (next mission / review due / mastery by strand), and a **daily spaced-review** mode — all driven by the per-attempt mastery store. Coverage reaches every syllabus objective in read/calculate form, including **graph-READING** questions with generated plots: read the roots & axis of symmetry off a **quadratic graph**, read the amplitude & period off a **sin/cos graph**, and read acceleration (gradient) & distance (area) off a **velocity-time graph**. The only things NOT auto-graded are the freehand **graph-PRODUCTION** skill (drawing the curve yourself) and *writing out* an identity proof — genuinely pencil-and-paper. Earlier refinement pass also added: all-quadrant (CAST) evaluation, simplifying trig identities, rational algebraic expressions, reduction to linear form, types of data, stem-and-leaf reading, and relative frequency. Two checks are green across all topics: `am-verify.js` (logic — no throws, valid MCQ indices, finite numeric answers, no `undefined`/`NaN`) and `am-render-check.js` (every `$…$` math span rendered through the real KaTeX with `throwOnError`). Practice questions are randomized generators modelled on CSEC and Cambridge 0606 examination styles, so the numbers are fresh on every **🔁 New numbers** press and full worked solutions reveal on demand.
 >
-> **Last updated:** 2026-08-26
+> **Last updated:** 2026-11-01 · cache `diligent-am-v15`
+
+---
+
+## 0. Update log — 2026-11-01 (published, Student Monitor) · cache v15
+
+The 2026-09-04 work below (Functions, Kinematics, diagnostic, study plan, daily review) is published, and the site now reports to the tutor's **Student Monitor** as site `diligent-add-maths`, the same way Diligent Mathematics does.
+
+1. **Student Monitor.** Every page loads `assets/js/student-monitor.js` (copied unchanged from `..\..\Student Monitor\tracker`) and `assets/js/monitor-init.js`. A one-time bar asks for the student's name; nothing is sent without one, and nothing is ever sent from `localhost`/`127.0.0.1`. Practice and revision answers report one by one (`Diligent.reportToTeacher`, called from `markAttempt`); a timed exam and the diagnostic report once each, as a whole paper (`mock`). The summary's done/total counts syllabus topics at "secure", not the exam-practice papers.
+2. **Fixed: Exam mode and Mixed Revision crashed on "All topics".** The three Cambridge 0606 paper topics have no practice tiers, and `exam.js` and `revise.html` read `c.practice.easy` from every topic. This had been broken on the live site since those topics were published.
+
+Checked: `am-verify.js` (24 topics, 432 generators, 0 errors), `am-render-check.js` (49,416 maths spans, 0 errors), and a browser smoke test (23 checks: the new pages render; answers, the exam and the diagnostic reach the tracker, with Firestore intercepted; a new visitor is asked for a name and nothing is sent before it; no page errors; no sideways scroll at 375 px).
+
+---
+
+## 0. Update log — 2026-09-04 (phase 2: learning environment) · cache v14
+
+Built on the mastery store from the earlier pass. Four features; new page `diagnostic.html`, changed `index.html`/`revise.html`, new `content/kinematics.js`, `app.js` helpers.
+
+1. **Kinematics unit** (`content/kinematics.js`, registered in `index.js`, Introductory Calculus strand). 17 generators across four tiers + 2 CSEC-style mark-scheme questions: velocity/acceleration from displacement, displacement from velocity, velocity from acceleration, instantaneous rest, maximum height, and velocity–time graph (gradient = acceleration, area = distance). Text-described (no SVG) for reliability. The calculus-applications topics keep their own kinematics questions; this is the direct-access home for the strand.
+2. **Home study-plan dashboard** (`index.html`, `#study-plan`). Built from the mastery store, hidden until there's activity: a **next mission** (weakest skill via `Diligent.weakestSkill()`, falling back to weakest topic), a **review-due** card, and **mastery-by-strand** bars. Topic cards now show `% mastery` instead of a raw correct/seen count.
+3. **Daily spaced review** (`revise.html?review=1`). New `Diligent.reviewDue(days)` finds secure/mixed topics not practised for N days (default 3, via per-question `ts`); review mode interleaves a short set from them, retitled "Daily Review", reusing the existing revise engine. Falls back to weakest topics, then everything.
+4. **Diagnostic entry test** (`diagnostic.html`). One question from each of 14 core areas, no feedback until submit, then a strong/developing/needs-attention profile by strand + a recommended starting point. Crucially it writes every answer into the mastery store (`mode:"diagnostic"`), so the skill map and dashboard light up immediately for a new student.
+
+New `app.js` exports: `topicLastSeen`, `reviewDue`, `weakestSkill`. Verified with `verify-content.js` (401 generators, 0 errors) and a Playwright smoke test (diagnostic renders/grades/seeds, dashboard's weakest-skill + review-due + strand branches, review-mode retitle + interleaved set). **A prior session's `revise.html` on the device was missing the `game.js` script tag; this pass restored it.**
+
+---
+
+## 0. Update log — 2026-09-04 (learning-system pass)
+
+Turned the site from a practice bank toward a learning system, in five focused changes plus the formula fix. All in `assets/js/` and `content/`; service-worker cache bumped to **v13**.
+
+1. **Mastery, not completion** (`app.js`). The progress store is now `diligent-am-progress-v2`: it records *every* attempt per question and per skill — `{a: attempts, c: corrects, ft: first-try corrects, ts: last}` — instead of the old sticky "ever answered correctly once". `topicStanding()` grades on accuracy over attempts (MIN_EVIDENCE=4 attempts). One-time best-effort migration from the v1 store is built in.
+2. **Skills from `source` labels** (`app.js` + `topic.js`). New `skillBreakdown(topicId)` aggregates the per-question `source` labels ("Chain rule", "Discriminant", …) into a live per-skill mastery bar, shown at the top of a topic's **Practice** tab and refreshed on a `diligent:attempt` custom event as the student answers.
+3. **Real numeric parser** (`app.js`, used by `topic.js` + `exam.js`). `Diligent.parseNumeric()` — a safe recursive-descent evaluator (no `eval`) handling fractions (`1/2`), surds (`sqrt(2)`, `√2`, `2sqrt(3)`), `pi`/`e`, powers and implicit multiplication. Fixes the old grader that stripped to digits and turned `1/2` into `12`. Short answers also get a numeric-equivalence fallback (½ vs 0.5).
+4. **Three-stage hints + productive struggle** (`app.js` + `topic.js`). Hints step **recall → structure → first step** (a question may override with its own `hints` array). A wrong answer no longer auto-reveals the solution — it nudges retry, then surfaces a hint on the 2nd miss; the student can still force the solution open with the button.
+5. **Functions unit** (`content/functions.js`, registered in `content/index.js` as `Section 1F`). 16 generators across four tiers + 3 CSEC-style mark-scheme questions, covering the eight §1 Functions objectives.
+
+**Formula fix (carried over):** `protectMath()` in `app.js` escapes every `<`/`>` inside `$…$`/`$$…$$` to `\lt`/`\gt` before innerHTML, so a literal `<` in maths (e.g. `$(k+1)^2<144$`) is no longer eaten by the HTML parser. Wired through `el()` and every direct-innerHTML site in `app.js`/`topic.js`/`exam.js`, including the worked-example steps that originally leaked.
+
+Verification this pass: `verify-content.js` (all 385 generators × 40 draws — 0 errors), a Playwright smoke test (parser correctness incl. `1/2`→0.5, no-auto-reveal, staged hints, skill panel), and a deterministic `protectMath` check on the exact reported string. Note: the full 22-topic browser render scan is slow (~2 min+); scan a few representative topics at a time rather than all at once.
 
 ---
 
@@ -164,98 +204,3 @@ and trig graphs are the natural next enhancement.
       `authentic-csec` topic, like the sister site) for exam realism
 - [ ] Deploy to Netlify and run the browser smoke-test (`tools/browser-test.js`)
 - [ ] Later: wrap with Capacitor for native Android/iOS builds
-
----
-
-## 11. Gamification & pedagogical scaffolding (2026-08-26)
-
-Added `assets/js/game.js` — a per-device (localStorage `diligent-am-game-v1`)
-layer that serves all three ability levels, with no accounts:
-
-- **XP & levels** — correct answers earn XP weighted by tier (Easy 10 → Very
-  Difficult 40), ×1.5 first-try bonus, +5 streak bonus; 8 ranks Novice →
-  Grandmaster. Shown as a bar on the home dashboard.
-- **Streaks** — consecutive-correct (answer) streak and consecutive-day streak.
-- **Daily goal** — 10 questions/day ring; completing it awards bonus XP + confetti.
-- **Badges** — 13 achievements (First Solve, Centurion, On Fire, Week Warrior,
-  Beyond CSEC, Flawless Exam, Topic Master, …), rendered as a wall on the home page.
-- **Toasts + confetti** — lightweight, dependency-free feedback on XP/level/badge.
-- **Hints (weak-learner scaffold)** — every question card now has a **💡 Hint**
-  button that reveals the method (from the question's `source`) before the full
-  worked solution. Universal, no per-question authoring.
-
-**Wiring:** `Diligent.markAttempt(topicId, qId, correct, meta)` gained a 4th
-`meta` arg `{tier, firstTry, mode, source}`; when present it calls
-`DiligentGame.record(...)`. Practice (`topic.js`) and revision (`app.js`
-`buildQuestionCard`) pass it; **exam** calls a single `DiligentGame.recordExam({correct,total})`
-at submit (batch XP, flawless-exam badge) to avoid toast spam. Home page renders
-`DiligentGame.renderDashboard(#game-dash)`. `game.js` injects its own CSS and is
-precached in `sw.js`. Cache bumped to `diligent-am-v8`.
-
-**Validated** in a headless browser: dashboard renders, hint toggles, checking
-records XP + toast, first-try Very-Difficult = 60 XP + badge unlock, exam batch
-recorded, no page errors.
-
----
-
-## 12. Pedagogy upgrade — Bloom, scaffolding, mistakes, mark scheme (2026-08-26)
-
-From a teacher's feedback. All in `assets/js/topic.js` + a `pitfalls` field per content file.
-
-- **Bloom's taxonomy on the tiers** — Easy = Remember/Understand, Medium = Apply,
-  Hard = Analyse, Very Difficult = Evaluate/Create, with an explainer above the
-  tier buttons.
-- **Scaffolded worked examples** — steps now reveal one at a time ("Show next
-  step (n/N)") or all at once, so students self-check before each reveal.
-- **Common mistakes** — each topic has a `pitfalls: [ ... ]` array (4 authentic
-  misconceptions, KaTeX ok), rendered as a "⚠ Common mistakes" block in Notes.
-- **Mark scheme + model answers** — Past Papers show a per-question indicative
-  mark chip `[N marks]`, a "How the mark scheme works" box, and each solution is
-  framed as "Mark scheme · model answer" with the M/A/B rule. Conventions
-  (M method, A accuracy, B independent; cao/oe/ft/awrt/isw/soi) were taken from
-  the real **Cambridge 0606 mark schemes** in `Additional Mathematics (0606)`.
-  Marks are indicative (questions are randomized generators, not verbatim past
-  papers), and `marksFor()` in topic.js sets them by type (mcq 1, numeric 2,
-  short 3, multi-part 4).
-
-Cache bumped to `diligent-am-v10`. All checks green; engine changes verified in a
-headless browser (pitfalls block, step reveal, Bloom text, mark-scheme key, marks
-chip, model-answer label — no errors).
-
----
-
-## 13. Authentic Past Papers topic (2026-08-26)
-
-New topic `content/authentic-papers.js` (id `authentic-papers`, strand "Exam
-Practice") — **15 real Cambridge 0606/12 May/June 2018 questions** transcribed
-verbatim (read from the PDFs for accuracy) with their **official published mark
-schemes** as the model answers. Each carries `official:true`, its real `marks`
-total, and a `source` citation. Covers period, discriminant range, reduction to
-linear form, kinematics with ln, quotient-rule stationary point, exponential
-growth, trig equations, and log laws — all in CSEC Add Maths scope.
-
-Engine support added to `topic.js`:
-- `marksFor()` now prefers `q.marks` (official) over the type heuristic.
-- Past-paper solution header reads "Official Cambridge mark scheme" when
-  `q.official`, else "Mark scheme · model answer".
-- **Tabs are now dynamic** — a tab only shows if it has content, so this
-  exam-only topic shows Notes / Worked Examples / Exam Questions (no empty
-  Practice tab). `content.examMode:true` also relabels the tab "Exam Questions".
-
-To extend: read more QP+MS PDFs from `Additional Mathematics (0606)` (and the
-CSEC papers, though those are scans) and add more entries to the `pastpaper`
-array, or create further `examMode` topics per paper/year. Cache bumped to v11.
-
-### 13a. More authentic papers (2026-08-26)
-
-Two more exam-practice topics added, same pattern (read from the PDFs, official
-mark schemes, `official:true` + real `marks`):
-- `paper-0606-w18` — Cambridge 0606/12 Oct/Nov 2018 (4 Q, 19 marks): trig
-  equation, curve from d²y/dx², product rule with ln, chain-rule integration.
-- `paper-0606-s19` — Cambridge 0606/12 May/June 2019 (7 Q, 19 marks): trig sets,
-  no-calculator curve/line intersection, exponentials → quadratic, indices,
-  simultaneous with fractional indices, radian arc length.
-
-Three authentic papers now live under the "Exam Practice" strand
-(`authentic-papers` = s18/12, plus the two above). Cache v12. Site total: 22
-content topics, 395 questions, all machine-verified (logic + KaTeX).

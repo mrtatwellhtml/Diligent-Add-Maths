@@ -23,6 +23,8 @@
     blurb: "The log–index relationship, laws of logarithms, logarithmic and a^x = b equations, and linear reduction.", syllabus: ["1.D.3","1.D.4","1.D.5","1.D.6","1.D.7"] },
   { id: "series", title: "Sequences & Series", strand: "Algebra, Sequences & Series", form: "CSEC Additional Mathematics", term: "Section 1E", diagram: false, status: "live",
     blurb: "nth terms, sigma notation, arithmetic and geometric series, sum to infinity, and convergence.", syllabus: ["1.E.1","1.E.2","1.E.3","1.E.4","1.E.5","1.E.6","1.E.7","1.E.8"] },
+  { id: "functions", title: "Functions", strand: "Algebra, Sequences & Series", form: "CSEC Additional Mathematics", term: "Section 1F", diagram: false, status: "live",
+    blurb: "Function notation, domain & range, one-to-one vs many-to-one, composite and inverse functions, and the reflection of a graph in y = x — the bridge from algebra to graphs and calculus.", syllabus: ["1.F.1","1.F.2","1.F.3","1.F.4","1.F.5","1.F.6","1.F.7","1.F.8"] },
 
   /* ===== SECTION 2 — Coordinate Geometry, Vectors and Trigonometry ===== */
   { id: "coordinate-geometry", title: "Coordinate Geometry", strand: "Coordinate Geometry, Vectors & Trig", form: "CSEC Additional Mathematics", term: "Section 2A", diagram: true, status: "live",
@@ -45,6 +47,8 @@
     blurb: "Integration as the reverse of differentiation, rules, (ax+b)ⁿ, trig integrals, definite integrals, and finding a curve from its gradient.", syllabus: ["3.B.1","3.B.4","3.B.5","3.B.6","3.B.7","3.B.8"] },
   { id: "integration-applications", title: "Applications of Integration", strand: "Introductory Calculus", form: "CSEC Additional Mathematics", term: "Section 3B", diagram: false, status: "live",
     blurb: "Area under a curve, volumes of revolution about the x-axis, and kinematics (displacement from velocity, velocity from acceleration).", syllabus: ["3.B.9"] },
+  { id: "kinematics", title: "Kinematics", strand: "Introductory Calculus", form: "CSEC Additional Mathematics", term: "Section 3 · Motion", diagram: false, status: "live",
+    blurb: "Motion in a straight line as calculus: velocity and acceleration from displacement, displacement from velocity, velocity–time graphs, instantaneous rest and maximum height.", syllabus: ["3.A.13","3.A.14","3.A.15","3.B.9"] },
 
   /* ===== SECTION 4 — Probability and Statistics ===== */
   { id: "data-analysis", title: "Data Analysis", strand: "Probability & Statistics", form: "CSEC Additional Mathematics", term: "Section 4A", diagram: true, status: "live",

@@ -30,13 +30,13 @@
     <section class="hero">
       <h1>Master CSEC Additional Mathematics — one topic at a time.</h1>
       <p>Clear notes, worked examples, and layered practice from <strong>easy</strong> to <strong>very difficult</strong> (above CSEC level), plus real past-paper questions with full solutions. Built for the Graduating Class of 2027.</p>
-      <p style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;"><a class="btn" href="revise.html" style="text-decoration:none;">🎲 Start Mixed Revision</a><a class="btn ghost" href="exam.html" style="text-decoration:none;">📝 Take a Timed Exam</a></p>
+      <p style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;"><a class="btn" href="diagnostic.html" style="text-decoration:none;">🧭 Take the Diagnostic</a><a class="btn ghost" href="revise.html" style="text-decoration:none;">🎲 Mixed Revision</a><a class="btn ghost" href="exam.html" style="text-decoration:none;">📝 Timed Exam</a></p>
     </section>
 
-    <section id="game-dash" style="margin-bottom:24px;"></section>
+    <!-- "What should I do next?" — built from the mastery store; hidden until there's activity. -->
+    <section id="study-plan" style="display:none; margin-bottom:24px;"></section>
 
-    <!-- Filled in only when there is something to show; see the script below. -->
-    <section id="revise-panel" class="note-section" style="display:none; margin-bottom:24px;"></section>
+    <section id="game-dash" style="margin-bottom:24px;"></section>
 
     <h2 style="color:#0f2a4a;">Topics</h2>
     <div class="grid" id="topic-grid"></div>
@@ -56,6 +56,8 @@
 
   <script src="content/index.js"></script>
   <script src="assets/js/app.js"></script>
+  <script src="assets/js/student-monitor.js"></script>
+  <script src="assets/js/monitor-init.js"></script>
   <script src="assets/js/game.js"></script>
   <script>
     (function () {
@@ -80,29 +82,81 @@
           <div class="meta">
             <span class="chip ${live ? "" : "soon"}">${live ? "Available" : "Coming soon"}</span>
             <span class="chip">${t.term}</span>
-            ${st && st.seen ? `<span class="chip"><span class="progress-dot" style="background:${DOT[st.band]}"></span>${st.correct}/${st.seen} correct</span>` : ""}
+            ${st && st.attempts ? `<span class="chip"><span class="progress-dot" style="background:${DOT[st.band]}"></span>${st.pct}% mastery</span>` : ""}
           </div>`;
         grid.appendChild(card);
       });
 
-      /* Exam mode worked out which topics went badly and then threw the list
-         away at the end of the paper. Now that practice, revision and exams all
-         write to the same store, that list can be rebuilt here from everything
-         the student has done rather than from one sitting. */
-      const weak = Diligent.topicsToRevise();
-      if (weak.length) {
-        const panel = document.getElementById("revise-panel");
+      /* ---- Study plan: "what should I do next?" ---------------------------
+         Built entirely from the mastery store, so it only appears once the
+         student has done something. Answers three questions in order: fix your
+         weakest skill, keep going where you left off, and review what's fading. */
+      (function studyPlan() {
+        const prog = Diligent.loadProgress();
+        const anyActivity = Object.keys(prog).some(k => prog[k] && prog[k].q && Object.keys(prog[k].q).length);
+        const panel = document.getElementById("study-plan");
+        if (!anyActivity) { return; } // hero already points new students to the diagnostic
+
+        const TOPICS = (window.DILIGENT_TOPICS || []).filter(t => t.status === "live");
+        const card = (bg, border, inner) => `<div style="flex:1 1 220px;background:${bg};border:1px solid ${border};border-radius:12px;padding:14px 16px;">${inner}</div>`;
+
+        // Next mission — weakest skill, else weakest topic
+        const ws = Diligent.weakestSkill();
+        const worstTopics = Diligent.topicsToRevise();
+        let mission;
+        if (ws) {
+          mission = card("#fef2f2", "#fecaca",
+            `<div style="font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:#b91c1c;font-weight:700;">🎯 Your next mission</div>` +
+            `<div style="font-weight:700;margin:4px 0 2px;">${ws.skill}</div>` +
+            `<div style="font-size:.82rem;color:var(--muted);margin-bottom:10px;">${ws.title} · first-try accuracy around ${ws.pct}% over ${ws.attempts} tries.</div>` +
+            `<a class="btn" style="text-decoration:none;padding:6px 14px;font-size:.85rem;" href="topic.html?id=${ws.topicId}">Practise it →</a>`);
+        } else if (worstTopics.length) {
+          const w = worstTopics[0];
+          mission = card("#fef2f2", "#fecaca",
+            `<div style="font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:#b91c1c;font-weight:700;">🎯 Your next mission</div>` +
+            `<div style="font-weight:700;margin:4px 0 2px;">${w.title}</div>` +
+            `<div style="font-size:.82rem;color:var(--muted);margin-bottom:10px;">Mastery ${w.pct}% — worth strengthening.</div>` +
+            `<a class="btn" style="text-decoration:none;padding:6px 14px;font-size:.85rem;" href="topic.html?id=${w.id}">Practise it →</a>`);
+        } else {
+          mission = card("#f0fdf4", "#bbf7d0",
+            `<div style="font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:#15803d;font-weight:700;">🎯 Next mission</div>` +
+            `<div style="font-weight:700;margin:4px 0 2px;">You're on top of things</div>` +
+            `<div style="font-size:.82rem;color:var(--muted);margin-bottom:10px;">No weak skills right now — try a harder tier or a timed exam.</div>` +
+            `<a class="btn" style="text-decoration:none;padding:6px 14px;font-size:.85rem;" href="exam.html">Timed exam →</a>`);
+        }
+
+        // Review due
+        const due = Diligent.reviewDue(3);
+        let review = "";
+        if (due.length) {
+          review = card("#eff6ff", "#bfdbfe",
+            `<div style="font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:#1d4ed8;font-weight:700;">🔁 Review due</div>` +
+            `<div style="font-weight:700;margin:4px 0 2px;">${due.length} topic${due.length === 1 ? "" : "s"} fading</div>` +
+            `<div style="font-size:.82rem;color:var(--muted);margin-bottom:10px;">${due.slice(0, 3).map(d => d.title).join(", ")}${due.length > 3 ? "…" : ""} — a quick mixed set keeps them fresh.</div>` +
+            `<a class="btn ghost" style="text-decoration:none;padding:6px 14px;font-size:.85rem;" href="revise.html?review=1">Start review →</a>`);
+        }
+
+        // Progress by strand
+        const strands = {};
+        TOPICS.forEach(t => {
+          const s = Diligent.topicScore(t.id);
+          const g = strands[t.strand] = strands[t.strand] || { a: 0, c: 0 };
+          g.a += s.attempts; g.c += s.correctAttempts;
+        });
+        const bars = Object.keys(strands).filter(k => strands[k].a > 0).map(k => {
+          const g = strands[k], pct = Math.round(g.c / g.a * 100);
+          const col = pct < 50 ? DOT.weak : pct < 80 ? DOT.mixed : DOT.secure;
+          return `<div style="margin:6px 0;"><div style="display:flex;justify-content:space-between;font-size:.8rem;"><span>${k}</span><strong style="color:${col};">${pct}%</strong></div>` +
+            `<div style="height:7px;background:#e2e8f0;border-radius:4px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${col};"></div></div></div>`;
+        }).join("");
+
         panel.style.display = "block";
+        panel.className = "note-section";
         panel.innerHTML =
-          `<h2 style="margin-top:0;">Worth another look</h2>` +
-          `<p>Based on everything you have answered so far — practice, revision and exams.</p>` +
-          `<div class="meta" style="gap:8px; flex-wrap:wrap;">` +
-          weak.slice(0, 8).map(w =>
-            `<a class="chip" style="text-decoration:none;" href="topic.html?id=${w.id}">` +
-            `<span class="progress-dot" style="background:${DOT[w.band]}"></span>${w.title} — ${w.correct}/${w.seen}</a>`
-          ).join("") +
-          `</div>`;
-      }
+          `<h2 style="margin-top:0;">Your study plan</h2>` +
+          `<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;">${mission}${review}</div>` +
+          (bars ? `<div style="font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:4px;">Mastery by strand</div>${bars}` : "");
+      })();
     })();
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(() => {});

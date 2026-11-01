@@ -67,6 +67,9 @@
   <script src="content/index.js"></script>
   <script src="assets/js/rand.js"></script>
   <script src="assets/js/app.js"></script>
+  <script src="assets/js/student-monitor.js"></script>
+  <script src="assets/js/monitor-init.js"></script>
+  <script src="assets/js/game.js"></script>
   <script src="assets/js/loader.js"></script>
   <script>
     // Mixed Revision draws across topics, so it waits for the whole bank.
@@ -79,15 +82,36 @@
 
       TOPICS.forEach(t => { const o = document.createElement("option"); o.value = t.id; o.textContent = t.title; topicSel.appendChild(o); });
 
+      /* Daily review (?review=1): interleave a short set from the topics whose
+         mastery is starting to fade (spaced repetition). Falls back to the
+         weakest topics, then to everything, so it always has something. */
+      const params = new URLSearchParams(location.search);
+      let REVIEW_IDS = null;
+      if (params.get("review") === "1") {
+        const due = Diligent.reviewDue(3);
+        const src = due.length ? due : Diligent.topicsToRevise();
+        REVIEW_IDS = new Set(src.map(d => d.id));
+        if (!REVIEW_IDS.size) REVIEW_IDS = null;
+        const h1 = document.querySelector(".topic-head h1");
+        const sub = document.querySelector(".topic-head .sub");
+        if (h1) h1.textContent = "Daily Review";
+        if (sub) sub.innerHTML = REVIEW_IDS
+          ? "A short <strong>interleaved</strong> set drawn from the topics your memory is starting to lose — spaced practice to keep them locked in."
+          : "Nothing is due for review yet, so here's a mixed set from everything. Come back after you've mastered a few topics.";
+      }
+
       function pool() {
         const tier = tierSel.value, topic = topicSel.value;
         const items = [];
         TOPICS.forEach(t => {
+          if (REVIEW_IDS && !REVIEW_IDS.has(t.id)) return;
           if (topic !== "all" && topic !== t.id) return;
           const c = window.DILIGENT_CONTENT[t.id];
+          // The exam-practice papers have no practice tiers, only past-paper questions.
+          const p = c.practice || {};
           const groups = tier === "all"
-            ? [...c.practice.easy, ...c.practice.medium, ...c.practice.hard, ...c.practice.extension, ...c.pastpaper]
-            : (tier === "pastpaper" ? c.pastpaper : c.practice[tier]) || [];
+            ? [...(p.easy || []), ...(p.medium || []), ...(p.hard || []), ...(p.extension || []), ...(c.pastpaper || [])]
+            : (tier === "pastpaper" ? c.pastpaper : p[tier]) || [];
           groups.forEach(q => items.push({ q, title: t.title, id: t.id }));
         });
         return items;

@@ -100,11 +100,20 @@
       btnRow.appendChild(check); btnRow.appendChild(hintBtn); btnRow.appendChild(reveal);
       body.appendChild(btnRow);
 
+      const hints = Diligent.stagedHints(q, qdef);
+      let hintStage = 0;
       const hint = Diligent.el("div", "worked");
       hint.hidden = true; hint.style.background = "#fff7ed"; hint.style.borderColor = "#fed7aa";
-      hint.innerHTML = `<strong>Hint</strong><p>Method: <em>${(q.source || qdef.source) || "work through it one step at a time"}</em>. Write the first line, then press <strong>Check</strong> again — still stuck? Open the worked solution.</p>`;
       body.appendChild(hint);
-      hintBtn.addEventListener("click", () => { hint.hidden = !hint.hidden; Diligent.renderMath(hint); });
+      function showNextHint() {
+        if (hintStage >= hints.length) return;
+        hint.hidden = false; hintStage++;
+        hint.innerHTML = Diligent.protectMath(`<strong>Hint ${hintStage} of ${hints.length}</strong><p>${hints[hintStage - 1]}</p>` +
+          (hintStage < hints.length ? `<p style="margin:.45rem 0 0"><button type="button" class="btn ghost hint-more" style="padding:3px 10px;font-size:.78rem">Next hint →</button></p>` : ``));
+        const mb = hint.querySelector(".hint-more"); if (mb) mb.addEventListener("click", showNextHint);
+        Diligent.renderMath(hint);
+      }
+      hintBtn.addEventListener("click", showNextHint);
 
       const feedback = Diligent.el("div", "feedback");
       feedback.style.display = "none";
@@ -115,7 +124,7 @@
       const official = opts.markscheme && q.official;
       const wLabel = official ? "Official Cambridge mark scheme" : (opts.markscheme ? "Mark scheme &middot; model answer" : "Worked solution");
       const msNote = opts.markscheme ? `<div style="font-size:.78rem;color:var(--muted);margin:4px 0 8px;">${official ? "The official published mark scheme. " : ""}Each valid method step earns an <strong>M</strong> mark; each correct result earns an <strong>A</strong> mark (an A needs its M). A correct standalone statement earns a <strong>B</strong> mark.</div>` : "";
-      worked.innerHTML = `<strong>${wLabel}</strong>${msNote}${q.solution || "<p>Solution coming soon.</p>"}`;
+      worked.innerHTML = Diligent.protectMath(`<strong>${wLabel}</strong>${msNote}${q.solution || "<p>Solution coming soon.</p>"}`);
       body.appendChild(worked);
 
       check.addEventListener("click", () => {
@@ -129,18 +138,32 @@
             else if (k === sel) o.classList.add("wrong");
           });
         } else if (q.type === "numeric") {
-          const val = parseFloat(String(sel).replace(/[^0-9.\-]/g, ""));
+          const val = Diligent.parseNumeric(sel);
           correct = !isNaN(val) && numClose(val, q.answer, q.tol);
         } else { // short / expression
           const accept = Array.isArray(q.answer) ? q.answer : [q.answer];
           correct = accept.some(a => norm(a) === norm(sel));
+          if (!correct) { // numeric-equivalence fallback (½ vs 0.5, 2/4 vs 1/2)
+            const sv = Diligent.parseNumeric(sel);
+            if (!isNaN(sv)) correct = accept.some(a => { const av = Diligent.parseNumeric(a); return !isNaN(av) && numClose(av, sv, q.tol); });
+          }
         }
         card._tries = (card._tries || 0) + 1;
         feedback.style.display = "block";
         feedback.className = "feedback " + (correct ? "ok" : "no");
-        feedback.textContent = correct ? "✓ Correct" : "✗ Not quite — try a hint or the worked solution.";
-        worked.hidden = false;
-        Diligent.renderMath(worked);
+        /* Reveal the solution on success; on a miss, escalate scaffolding
+           rather than handing over the answer (the button still forces it). */
+        if (correct) {
+          feedback.textContent = "✓ Correct";
+          worked.hidden = false; Diligent.renderMath(worked);
+        } else if (card._tries === 1) {
+          feedback.textContent = "✗ Not quite — try again, or tap 💡 Hint.";
+        } else if (card._tries === 2) {
+          feedback.textContent = "✗ Still not right. Here's a hint — or open the worked solution when you're ready.";
+          if (hintStage === 0) showNextHint();
+        } else {
+          feedback.textContent = "✗ Not quite. Open the worked solution to see the full method.";
+        }
         Diligent.markAttempt(id, qdef.id, correct, { tier: tierLabel, firstTry: card._tries === 1, mode: "practice", source: q.source || qdef.source });
       });
 
@@ -164,7 +187,7 @@
     card.appendChild(Diligent.el("h3", null, `Example ${i + 1}${ex.tag ? " · " + ex.tag : ""}`));
     card.appendChild(Diligent.el("div", "problem", ex.problem));
     const sol = Diligent.el("div", "solution");
-    const steps = ex.steps.map(s => { const d = Diligent.el("div", "step"); d.innerHTML = s; d.hidden = true; return d; });
+    const steps = ex.steps.map(s => { const d = Diligent.el("div", "step"); d.innerHTML = Diligent.protectMath(s); d.hidden = true; return d; });
     steps.forEach(d => sol.appendChild(d));
     let shown = 0;
     const btnRow = Diligent.el("div", "answer-row");
@@ -230,19 +253,19 @@
   const pNotes = Diligent.el("div", "tab-panel active"); pNotes.id = "panel-notes";
   if (content.overview) {
     const ov = Diligent.el("div", "note-section");
-    ov.innerHTML = `<h2>Overview</h2>${content.overview}`;
+    ov.innerHTML = Diligent.protectMath(`<h2>Overview</h2>${content.overview}`);
     pNotes.appendChild(ov);
   }
   content.notes.forEach(sec => {
     const s = Diligent.el("div", "note-section");
-    s.innerHTML = `<h2>${sec.heading}</h2>${sec.html}`;
+    s.innerHTML = Diligent.protectMath(`<h2>${sec.heading}</h2>${sec.html}`);
     pNotes.appendChild(s);
   });
   if (content.pitfalls && content.pitfalls.length) {
     const s = Diligent.el("div", "note-section");
-    s.innerHTML = `<h2>⚠ Common mistakes</h2><p class="tier-desc">Where students most often lose marks on this topic — check yourself against each one.</p>` +
+    s.innerHTML = Diligent.protectMath(`<h2>⚠ Common mistakes</h2><p class="tier-desc">Where students most often lose marks on this topic — check yourself against each one.</p>` +
       `<div class="callout warn"><ul style="margin:0;padding-left:20px;">` +
-      content.pitfalls.map(p => `<li style="margin:6px 0;">${p}</li>`).join("") + `</ul></div>`;
+      content.pitfalls.map(p => `<li style="margin:6px 0;">${p}</li>`).join("") + `</ul></div>`);
     pNotes.appendChild(s);
   }
   panels.appendChild(pNotes);
@@ -273,6 +296,37 @@
     });
     tierNav.appendChild(b);
   });
+  /* Live skill map — the per-question `source` labels turned into a mastery
+     breakdown. Refreshes as the student answers, worst skill first. */
+  const skillPanel = Diligent.el("div", "note-section");
+  skillPanel.style.marginBottom = "14px";
+  function renderSkillPanel() {
+    const rows = Diligent.skillBreakdown(id);
+    const bandColor = { secure: "#16a34a", mixed: "#d97706", weak: "#dc2626", early: "#64748b" };
+    const bandWord = { secure: "Secure", mixed: "Developing", weak: "Needs work", early: "Just started" };
+    if (!rows.length) {
+      skillPanel.innerHTML = `<h2 style="font-size:1.05rem;">📊 Your skill map</h2>` +
+        `<p class="tier-desc" style="margin:0;">Answer some practice questions and your mastery of each skill in this topic will appear here — accuracy across every attempt, weakest first — so you know exactly what to work on.</p>`;
+      return;
+    }
+    let html = `<h2 style="font-size:1.05rem;">📊 Your skill map</h2>` +
+      `<p class="tier-desc" style="margin:0 0 8px;">Mastery by skill on this topic — accuracy across every attempt, weakest first. Aim to move each bar into the green.</p>` +
+      `<div style="display:flex;flex-direction:column;gap:7px;">`;
+    rows.forEach(r => {
+      const col = bandColor[r.band] || "#64748b";
+      html += `<div style="display:grid;grid-template-columns:1fr 96px;gap:10px;align-items:center;">` +
+        `<div><div style="font-size:.83rem;font-weight:600;margin-bottom:2px;">${r.skill}</div>` +
+        `<div style="height:7px;background:#e2e8f0;border-radius:4px;overflow:hidden;"><div style="height:100%;width:${r.pct}%;background:${col};"></div></div></div>` +
+        `<div style="text-align:right;font-size:.74rem;color:var(--muted);line-height:1.3;"><strong style="color:${col};">${r.pct}%</strong><br>${r.correct}/${r.attempts} · ${bandWord[r.band]}</div>` +
+        `</div>`;
+    });
+    html += `</div>`;
+    skillPanel.innerHTML = html;
+  }
+  renderSkillPanel();
+  window.addEventListener("diligent:attempt", e => { if (e.detail && e.detail.topicId === id) renderSkillPanel(); });
+  pPr.appendChild(skillPanel);
+
   pPr.appendChild(Diligent.el("p", "tier-desc", "The four tiers climb Bloom's taxonomy — from recalling a rule to reasoning beyond the exam. Start where you're comfortable and work up the ladder."));
   pPr.appendChild(tierNav);
   pPr.appendChild(tierHolder);

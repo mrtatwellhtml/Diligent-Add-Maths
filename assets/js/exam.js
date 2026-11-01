@@ -12,7 +12,9 @@
     TOPICS.forEach(t => {
       if (topicId !== "all" && topicId !== t.id) return;
       const c = window.DILIGENT_CONTENT[t.id];
-      [...c.practice.easy, ...c.practice.medium, ...c.practice.hard, ...c.practice.extension, ...c.pastpaper]
+      // The exam-practice papers have no practice tiers, only past-paper questions.
+      const p = c.practice || {};
+      [...(p.easy || []), ...(p.medium || []), ...(p.hard || []), ...(p.extension || []), ...(c.pastpaper || [])]
         .forEach(q => items.push({ q, title: t.title, id: t.id }));
     });
     return items;
@@ -21,10 +23,12 @@
   function gradeOne(q, sel) {
     if (sel == null || sel === "") return false;
     if (q.type === "mcq") return Number(sel) === q.answer;
-    if (q.type === "numeric") { const v = parseFloat(String(sel).replace(/[^0-9.\-]/g, "")); return !isNaN(v) && Math.abs(v - q.answer) <= (q.tol == null ? 1e-6 : q.tol); }
+    if (q.type === "numeric") { const v = Diligent.parseNumeric(sel); return !isNaN(v) && Math.abs(v - q.answer) <= (q.tol == null ? 1e-6 : q.tol); }
     const acc = Array.isArray(q.answer) ? q.answer : [q.answer];
     const norm = s => String(s).trim().toLowerCase().replace(/\s+/g, " ");
-    return acc.some(a => norm(a) === norm(sel));
+    if (acc.some(a => norm(a) === norm(sel))) return true;
+    const sv = Diligent.parseNumeric(sel); // numeric-equivalence fallback (½ vs 0.5)
+    return !isNaN(sv) && acc.some(a => { const av = Diligent.parseNumeric(a); return !isNaN(av) && Math.abs(av - sv) <= (q.tol == null ? 1e-6 : q.tol); });
   }
 
   let state = null;
@@ -104,7 +108,7 @@
         item.getSel = () => inp.value;
       }
       const fb = el("div", "feedback"); fb.style.display = "none"; body.appendChild(fb); item.fb = fb;
-      const worked = el("div", "worked"); worked.hidden = true; worked.innerHTML = `<strong>Worked solution</strong>${item.q.solution || ""}`; body.appendChild(worked); item.worked = worked;
+      const worked = el("div", "worked"); worked.hidden = true; worked.innerHTML = Diligent.protectMath(`<strong>Worked solution</strong>${item.q.solution || ""}`); body.appendChild(worked); item.worked = worked;
       host.appendChild(card);
     });
     // submit button
@@ -134,7 +138,7 @@
          and it scored nothing, which is how the total above already treats it.
          Everything is written at submit rather than as the student types —
          an abandoned paper should not leave a trail of wrong answers. */
-      if (item.qid) Diligent.markAttempt(item.id, item.qid, ok);
+      if (item.qid) Diligent.markAttempt(item.id, item.qid, ok, { firstTry: true, mode: "exam", source: item.q.source });
 
       item.fb.style.display = "block";
       item.fb.className = "feedback " + (ok ? "ok" : "no");
@@ -145,6 +149,8 @@
     });
     try { if (window.DiligentGame) window.DiligentGame.recordExam({ correct: correct, total: state.total }); } catch (e) {}
     const pct = Math.round(correct / state.total * 100);
+    Diligent.reportToTeacher("mock", "exam", { title: "Timed exam (" + state.total + " questions)", item: "exam", right: correct, total: state.total,
+      score: correct, max: state.total, detail: { auto: !!auto, byTopic: byTopic } });
     const weak = Object.entries(byTopic).filter(([, v]) => v.c < v.n).map(([k, v]) => `${k} (${v.c}/${v.n})`);
     const summary = document.getElementById("exam-result");
     // As above — the stylesheet hides this panel, so the display type must be

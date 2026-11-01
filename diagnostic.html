@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f2a4a" />
+  <title>Diagnostic · Diligent Add Maths</title>
+  <link rel="icon" href="assets/icons/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/vendor/katex/katex.min.css" />
+  <script defer src="assets/vendor/katex/katex.min.js"></script>
+  <script defer src="assets/vendor/katex/auto-render.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html">
+        <span class="logo">∑</span>
+        <span class="title">Diligent Add Maths<small>CSEC · Additional Mathematics</small></span>
+      </a>
+      <nav><a href="index.html">Topics</a><a href="search.html">Search</a><a href="revise.html">Mixed Revision</a><a href="exam.html">Exam</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="topic-head">
+      <div class="crumbs"><a href="index.html">All topics</a> › Diagnostic</div>
+      <h1>Where are you? — a 14-question diagnostic</h1>
+      <div class="sub">One question from each core area of the syllabus. No timer, no feedback until you submit — then you get a profile of your strengths and gaps, and a recommended place to start. Your answers also seed your skill map on the home page.</div>
+    </div>
+
+    <div class="note-section no-print" id="intro">
+      <p style="margin-top:0;">Answer as many as you can. If you're unsure, leave it blank rather than guessing — the profile is more useful that way.</p>
+      <button class="btn" id="start">Start the diagnostic</button>
+    </div>
+
+    <div id="paper"></div>
+    <section id="result" class="note-section" style="display:none;"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner"><span>Diligent Add Maths</span><a href="index.html">← Back to all topics</a></div>
+  </footer>
+
+  <script src="content/index.js"></script>
+  <script src="assets/js/rand.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/student-monitor.js"></script>
+  <script src="assets/js/monitor-init.js"></script>
+  <script src="assets/js/game.js"></script>
+  <script src="assets/js/loader.js"></script>
+  <script>
+    DiligentLoader.boot("all", function () {
+      const R = window.DiligentRand;
+      const el = Diligent.el;
+      // Core areas spanning the four sections, in syllabus order.
+      const CORE = ["polynomials","quadratics","indices","logarithms","functions","series",
+        "coordinate-geometry","trigonometry","vectors","differentiation","integration",
+        "kinematics","data-analysis","probability"];
+      const TOPICS = (window.DILIGENT_TOPICS || []).filter(t => t.status === "live" && window.DILIGENT_CONTENT[t.id]);
+      const byId = {}; TOPICS.forEach(t => byId[t.id] = t);
+
+      function pickDef(c) {
+        const p = c.practice || {};
+        const bag = (p.easy && p.easy.length) ? p.easy : (p.medium && p.medium.length) ? p.medium : (p.hard || []);
+        return bag.length ? R.choice(bag) : null;
+      }
+
+      let items = [];
+      function build() {
+        items = [];
+        CORE.forEach(id => {
+          const t = byId[id], c = window.DILIGENT_CONTENT[id];
+          if (!t || !c) return;
+          const def = pickDef(c);
+          if (!def) return;
+          const q = def.gen ? def.gen(R) : def;
+          items.push({ id: id, title: t.title, strand: t.strand, qid: def.id, q: q });
+        });
+      }
+
+      function gradeOne(q, sel) {
+        if (sel == null || sel === "") return false;
+        if (q.type === "mcq") return Number(sel) === q.answer;
+        if (q.type === "numeric") { const v = Diligent.parseNumeric(sel); return !isNaN(v) && Math.abs(v - q.answer) <= (q.tol == null ? 1e-6 : q.tol); }
+        const acc = Array.isArray(q.answer) ? q.answer : [q.answer];
+        const norm = s => String(s).trim().toLowerCase().replace(/\s+/g, " ");
+        if (acc.some(a => norm(a) === norm(sel))) return true;
+        const sv = Diligent.parseNumeric(sel);
+        return !isNaN(sv) && acc.some(a => { const av = Diligent.parseNumeric(a); return !isNaN(av) && Math.abs(av - sv) <= (q.tol == null ? 1e-6 : q.tol); });
+      }
+
+      function renderPaper() {
+        const host = document.getElementById("paper");
+        host.innerHTML = "";
+        items.forEach((item, i) => {
+          const card = el("div", "q-card");
+          const head = el("div", "q-head");
+          head.appendChild(el("span", "q-num", `Q${i + 1}`));
+          head.appendChild(el("span", "q-source", item.title));
+          card.appendChild(head);
+          const body = el("div", "q-body"); card.appendChild(body);
+          body.appendChild(el("div", "q-prompt", item.q.prompt));
+          if (item.q.type === "mcq") {
+            const opts = el("div", "options");
+            item.q.options.forEach((o, k) => {
+              const label = el("label", "opt");
+              const inp = document.createElement("input"); inp.type = "radio"; inp.name = "dq" + i; inp.value = k;
+              label.appendChild(inp); label.appendChild(el("span", null, o)); opts.appendChild(label);
+            });
+            body.appendChild(opts);
+            item.getSel = () => { const c = opts.querySelector("input:checked"); return c ? Number(c.value) : null; };
+          } else {
+            const row = el("div", "answer-row");
+            const inp = document.createElement("input"); inp.type = "text"; inp.placeholder = item.q.placeholder || "Your answer";
+            row.appendChild(inp); body.appendChild(row);
+            item.getSel = () => inp.value;
+          }
+          host.appendChild(card);
+        });
+        const bar = el("div", "toolbar no-print");
+        const submit = el("button", "btn", "Submit & see my profile");
+        submit.addEventListener("click", grade);
+        bar.appendChild(submit);
+        host.appendChild(bar);
+        Diligent.renderMath(host);
+      }
+
+      function band(pct) { return pct >= 67 ? "secure" : pct >= 34 ? "mixed" : "weak"; }
+
+      function grade() {
+        let correct = 0; const rows = []; const strands = {};
+        items.forEach(item => {
+          const sel = item.getSel();
+          const ok = gradeOne(item.q, sel);
+          if (ok) correct++;
+          rows.push({ title: item.title, id: item.id, strand: item.strand, ok: ok, answered: !(sel == null || sel === "") });
+          const g = strands[item.strand] = strands[item.strand] || { c: 0, n: 0 };
+          g.n++; if (ok) g.c++;
+          // seed the mastery store so the home dashboard and skill map light up
+          Diligent.markAttempt(item.id, item.qid, ok, { source: item.q.source, firstTry: true, mode: "diagnostic" });
+        });
+
+        Diligent.reportToTeacher("mock", "diagnostic", { title: "Diagnostic test", item: "diagnostic", right: correct, total: items.length,
+          score: correct, max: items.length, detail: { byStrand: strands } });
+
+        const DOT = { weak: "#be123c", mixed: "#b45309", secure: "#15803d" };
+        const WORD = { weak: "Needs attention", mixed: "Developing", secure: "Strong" };
+        // strand summary
+        const strandHtml = Object.keys(strands).map(k => {
+          const g = strands[k], pct = Math.round(g.c / g.n * 100), b = band(pct);
+          return `<div style="margin:6px 0;"><div style="display:flex;justify-content:space-between;font-size:.85rem;"><span>${k}</span><strong style="color:${DOT[b]};">${WORD[b]} · ${g.c}/${g.n}</strong></div>` +
+            `<div style="height:7px;background:#e2e8f0;border-radius:4px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${DOT[b]};"></div></div></div>`;
+        }).join("");
+        // per-topic chips
+        const chips = rows.map(r => `<a class="chip" style="text-decoration:none;" href="topic.html?id=${r.id}">` +
+          `<span class="progress-dot" style="background:${r.ok ? DOT.secure : (r.answered ? DOT.weak : "#7c8ea4")}"></span>${r.title}</a>`).join("");
+        // recommended start: first wrong (or unanswered) topic in syllabus order
+        const start = rows.find(r => !r.ok) || rows[0];
+        const pct = Math.round(correct / items.length * 100);
+
+        const res = document.getElementById("result");
+        document.getElementById("intro").style.display = "none";
+        document.getElementById("paper").style.display = "none";
+        res.style.display = "block";
+        res.innerHTML =
+          `<h2 style="margin-top:0;color:var(--navy);">Your Add Maths profile — ${correct}/${items.length} (${pct}%)</h2>` +
+          `<p>This is a snapshot from one question per area, now saved to your skill map. Use it to choose where to begin — not as a final grade.</p>` +
+          `<div style="font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:14px 0 4px;">By strand</div>${strandHtml}` +
+          `<div style="font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:16px 0 6px;">By topic</div>` +
+          `<div class="meta" style="gap:8px;flex-wrap:wrap;">${chips}</div>` +
+          `<div class="callout key" style="margin-top:16px;"><strong>Recommended starting point:</strong> ${start.title}. ` +
+          `<a class="btn" style="text-decoration:none;padding:5px 13px;font-size:.85rem;margin-left:6px;" href="topic.html?id=${start.id}">Start here →</a></div>` +
+          `<p class="no-print" style="margin-top:14px;"><a class="btn ghost" style="text-decoration:none;" href="index.html">See my home dashboard →</a></p>`;
+        res.scrollIntoView({ behavior: "smooth" });
+      }
+
+      document.getElementById("start").addEventListener("click", function () {
+        document.getElementById("intro").style.display = "none";
+        build(); renderPaper();
+      });
+    });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  </script>
+</body>
+</html>

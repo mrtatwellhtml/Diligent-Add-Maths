@@ -1,7 +1,7 @@
 /* Diligent Add Maths — service worker (offline support) */
 /* IMPORTANT: bump this version on EVERY content or code change, otherwise
    installed users keep the previously cached (stale) files forever. */
-const CACHE = "diligent-am-v12";
+const CACHE = "diligent-am-v15";
 
 /* The topic list is read from the registry rather than kept as a second
    hand-maintained copy here — a topic that was added to content/index.js
@@ -17,6 +17,7 @@ const ASSETS = [
   "revise.html",
   "exam.html",
   "search.html",
+  "diagnostic.html",
   "manifest.webmanifest",
   "assets/css/style.css",
   "assets/js/app.js",
@@ -26,6 +27,8 @@ const ASSETS = [
   "assets/js/exam.js",
   "assets/js/search.js",
   "assets/js/game.js",
+  "assets/js/student-monitor.js",
+  "assets/js/monitor-init.js",
   "assets/vendor/katex/katex.min.css",
   "assets/vendor/katex/katex.min.js",
   "assets/vendor/katex/auto-render.min.js",
