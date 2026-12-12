@@ -24,6 +24,8 @@ require("fs").mkdirSync(SHOTS, { recursive: true });
 global.window = global.window || {};
 require(path.join(__dirname, "..", "content", "index.js"));
 const TOPICS = global.window.DILIGENT_TOPICS.filter(t => t.status === "live").map(t => t.id);
+// the exam-paper sets (strand "Exam Practice") have notes and exam questions only: no examples or tiers
+const PAPERS = new Set(global.window.DILIGENT_TOPICS.filter(t => t.strand === "Exam Practice").map(t => t.id));
 
 let fails = [];
 const fail = (where, msg) => { fails.push(where + ": " + msg); console.log("  ✗ " + where + " — " + msg); };
@@ -51,7 +53,7 @@ function watch(page, tag) {
     const errs = watch(page);
     await page.goto(BASE + "/index.html", { waitUntil: "networkidle0" });
     await clearServiceWorker(page);
-    // scoped to the grid: the revise panel also links to topic.html
+    // scoped to the grid: the study plan also links to topic.html
     const cards = await page.$$eval("#topic-grid .topic-card", n => n.length).catch(() => 0);
     cards >= TOPICS.length ? ok("topic grid shows " + cards + " entries")
       : fail("index", "grid shows " + cards + " links but " + TOPICS.length + " topics are live");
@@ -62,10 +64,10 @@ function watch(page, tag) {
 
   /* ---------------- WEAK-TOPIC SURFACING ----------------
      The home page has to tell a student where they actually stand. The score
-     chip used to carry a green dot whatever the number, so 2/9 looked as
-     healthy as 9/9, and the "topics to review" list exam mode worked out was
-     discarded when the paper ended. Both are driven from the progress store
-     now, so this seeds that store directly and reads back what is shown.   */
+     dot reports the band (2/9 must not look as healthy as 9/9), and the study
+     plan ("Your next mission") points at the weakest topic. Both are driven
+     from the progress store (diligent-am-progress-v2), so this seeds that store
+     directly and reads back what is shown.                                  */
   console.log("\n=== weak topics on the home page ===");
   {
     const page = await browser.newPage();
@@ -75,20 +77,21 @@ function watch(page, tag) {
 
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: "networkidle0" });
-    const noPanel = await page.$eval("#revise-panel", n => getComputedStyle(n).display);
-    noPanel === "none" ? ok("no progress yet → nothing flagged to revise")
-                       : fail("weak", "revise panel showing with an empty store");
+    const noPlan = await page.$eval("#study-plan", n => getComputedStyle(n).display);
+    noPlan === "none" ? ok("no progress yet → no study plan")
+                      : fail("weak", "study plan showing with an empty store");
 
     /* Four deliberately chosen standings: too-little-evidence, weak, mixed and
        secure. Only the middle two should be called out. */
     const [early, weak, mixed, secure] = TOPICS;
     await page.evaluate(([early, weak, mixed, secure]) => {
+      const now = Date.now();
       const fill = (n, k) => {
-        const seen = {}, correct = {};
-        for (let i = 0; i < n; i++) { seen["q" + i] = true; if (i < k) correct["q" + i] = true; }
-        return { seen, correct };
+        const q = {};
+        for (let i = 0; i < n; i++) q["q" + i] = { a: 1, c: i < k ? 1 : 0, ft: i < k ? 1 : 0, ts: now };
+        return { q, s: {} };
       };
-      localStorage.setItem("diligent-am-progress-v1", JSON.stringify({
+      localStorage.setItem("diligent-am-progress-v2", JSON.stringify({
         [early]:  fill(2, 0),    // 0/2  — below the evidence threshold, no verdict
         [weak]:   fill(10, 2),   // 20%  — weak
         [mixed]:  fill(10, 7),   // 70%  — mixed
@@ -97,20 +100,23 @@ function watch(page, tag) {
     }, [early, weak, mixed, secure]);
     await page.reload({ waitUntil: "networkidle0" });
 
-    const panel = await page.evaluate(() => {
-      const p = document.getElementById("revise-panel");
+    const plan = await page.evaluate(() => {
+      const p = document.getElementById("study-plan");
+      const first = p.querySelector('a[href^="topic.html"]');
       return {
         shown: getComputedStyle(p).display !== "none",
-        links: [...p.querySelectorAll("a")].map(a => a.getAttribute("href"))
+        mission: first ? first.getAttribute("href") : null,
+        revise: Diligent.topicsToRevise().map(t => t.id)
       };
     });
-    panel.shown ? ok("revise panel appears once there is something to flag")
-                : fail("weak", "revise panel stayed hidden despite two weak topics");
-
-    const want = [`topic.html?id=${weak}`, `topic.html?id=${mixed}`];
-    panel.links.join() === want.join()
-      ? ok("flags the weak and mixed topics, worst first, and nothing else")
-      : fail("weak", "expected [" + want + "] but the panel lists [" + panel.links + "]");
+    plan.shown ? ok("study plan appears once there is progress")
+               : fail("weak", "study plan stayed hidden despite two weak topics");
+    plan.mission === `topic.html?id=${weak}`
+      ? ok("next mission is the weakest topic")
+      : fail("weak", "expected the mission to be " + weak + " but it links " + plan.mission);
+    plan.revise.join() === [weak, mixed].join()
+      ? ok("topics to revise: the weak and mixed ones, worst first, and nothing else")
+      : fail("weak", "expected [" + [weak, mixed] + "] to revise but got [" + plan.revise + "]");
 
     // the dot has to disagree with itself across bands, or it is telling nobody anything
     const dots = await page.evaluate(([weak, secure]) => {
@@ -177,23 +183,51 @@ function watch(page, tag) {
     const notes = await page.$$eval("#panel-notes .note-section", n => n.length);
     notes > 0 ? ok(notes + " notes sections") : fail(id, "no notes sections");
 
+    // tabs are found by name: an exam-paper set has only Notes and Exam Questions
+    const tab = re => page.evaluate(src => {
+      const b = [...document.querySelectorAll(".tab-btn")].find(x => new RegExp(src).test(x.textContent));
+      if (b) b.click();
+      return !!b;
+    }, re.source);
+    const has = await page.evaluate(id => {
+      const c = window.DILIGENT_CONTENT[id] || {};
+      return { examples: !!(c.examples || []).length, practice: !!c.practice, past: !!(c.pastpaper || []).length };
+    }, id);
+    if (PAPERS.has(id)) {
+      ok("exam-paper set: notes and exam questions only");
+      if (!has.past) fail(id, "exam-paper set has no questions");
+    } else {
+      if (!has.examples) fail(id, "no worked examples in the content");
+      if (!has.practice) fail(id, "no practice tiers in the content");
+    }
+
     // worked examples reveal
-    await page.$$eval(".tab-btn", bs => bs[1].click());
+    if (has.examples) {
+    await tab(/Worked Examples/);
     const exN = await page.$$eval("#panel-examples .example", n => n.length);
     exN > 0 ? ok(exN + " worked examples") : fail(id, "no worked examples");
+    // steps reveal one at a time ("Show next step"), or all at once ("Reveal all")
     const revealed = await page.evaluate(() => {
       const b = document.querySelector("#panel-examples .reveal-btn");
       if (!b) return null;
-      const sol = b.parentElement.querySelector(".solution");
-      const before = sol.hidden; b.click();
-      return { before, after: sol.hidden, steps: sol.querySelectorAll(".step").length };
+      const card = b.closest(".example");
+      const steps = [...card.querySelectorAll(".solution .step")];
+      const shown = () => steps.filter(s => !s.hidden).length;
+      const before = shown(); b.click();
+      const afterOne = shown();
+      const all = [...card.querySelectorAll("button")].find(x => /Reveal all/.test(x.textContent));
+      if (all) all.click();
+      return { before, afterOne, afterAll: shown(), steps: steps.length };
     });
     if (!revealed) fail(id, "no reveal button on examples");
-    else if (revealed.before !== true || revealed.after !== false) fail(id, "example reveal did not toggle open");
-    else ok("example reveal works (" + revealed.steps + " steps)");
+    else if (revealed.before !== 0 || revealed.afterOne !== 1) fail(id, "example did not reveal one step at a time: " + JSON.stringify(revealed));
+    else if (revealed.afterAll !== revealed.steps) fail(id, "Reveal all left steps hidden: " + JSON.stringify(revealed));
+    else ok("example reveal works, one step at a time (" + revealed.steps + " steps)");
+    }
 
     // practice: all four tiers
-    await page.$$eval(".tab-btn", bs => bs[2].click());
+    if (has.practice) {
+    await tab(/Practice/);
     for (let t = 0; t < 4; t++) {
       await page.evaluate(i => document.querySelectorAll(".tier-btn")[i].click(), t);
       await new Promise(r => setTimeout(r, 250));
@@ -228,15 +262,18 @@ function watch(page, tag) {
                      : ok("static question set by design — no regenerate button, correctly absent");
     } else regen.variants > 1 ? ok("New numbers produced " + regen.variants + " distinct prompts in 12 clicks")
                               : fail(id, "New numbers did not change the question");
+    }
 
-    // past papers
-    await page.$$eval(".tab-btn", bs => bs[3].click());
-    const pp = await page.$$eval("#panel-pastpaper .q-card", n => n.length);
-    pp > 0 ? ok(pp + " past-paper questions") : fail(id, "no past-paper questions");
+    // past papers / exam questions
+    if (has.past) {
+      await tab(/Past Papers|Exam Questions/);
+      const pp = await page.$$eval("#panel-pastpaper .q-card", n => n.length);
+      pp > 0 ? ok(pp + " past-paper questions") : fail(id, "no past-paper questions");
+    }
 
     // diagrams
     if (id === "trigonometry") {
-      await page.$$eval(".tab-btn", bs => bs[2].click());
+      await tab(/Practice/);
       const svg = await page.evaluate(() => {
         const s = document.querySelectorAll("#panel-practice .q-prompt svg");
         if (!s.length) return null;
@@ -252,7 +289,7 @@ function watch(page, tag) {
       await page.screenshot({ path: path.join(SHOTS, "trig-practice.png"), fullPage: false });
     }
 
-    await page.$$eval(".tab-btn", bs => bs[2].click());
+    await tab(has.practice ? /Practice/ : /Past Papers|Exam Questions/);
     await new Promise(r => setTimeout(r, 200));
     await page.screenshot({ path: path.join(SHOTS, "topic-" + id + ".png"), fullPage: false });
     errs.forEach(e => fail(id, e));
@@ -276,7 +313,9 @@ function watch(page, tag) {
         else c.querySelector("input[type=text]").value = typed;
         [...c.querySelectorAll("button")].find(b => b.textContent === "Check").click();
         const fb = c.querySelector(".feedback");
-        return { text: fb.textContent, cls: fb.className, workedShown: !c.querySelector(".worked").hidden };
+        // the hint box also has class "worked"; the worked solution is the last one
+        const ws = c.querySelectorAll(".worked");
+        return { text: fb.textContent, cls: fb.className, workedShown: !ws[ws.length - 1].hidden };
       };
       const num = { id: "t-num", type: "numeric", answer: 42, tol: 0.01, prompt: "n?", solution: "<p>42</p>" };
       out.numRight = drive(num, "42");
@@ -296,7 +335,9 @@ function watch(page, tag) {
       const isOk = /ok/.test(got.cls) && got.text.includes("✓");
       isOk === wantOk ? ok(k + " → " + got.text.trim())
                       : fail("grading", k + " expected " + (wantOk ? "correct" : "incorrect") + " but got: " + got.text.trim());
-      if (!got.workedShown) fail("grading", k + " did not reveal the worked solution after Check");
+      // productive struggle: the worked solution opens on a right answer; a wrong one gets hints first
+      if (got.workedShown !== wantOk) fail("grading", k + (wantOk ? " did not reveal the worked solution after a right answer"
+                                                                 : " handed over the worked solution after one wrong answer"));
     };
     expect("numRight", true); expect("numWrong", false); expect("numTol", true);
     expect("mcqRight", true); expect("mcqWrong", false);
@@ -372,22 +413,22 @@ function watch(page, tag) {
     };
 
     // search reads across every topic, so the whole bank has to be there
-    const cos = await find("cosine rule");
-    cos.loaded === cos.live ? ok("all " + cos.live + " live topics loaded for search")
-                            : fail("search", "only " + cos.loaded + " of " + cos.live + " topics loaded");
-    cos.boxValue === "cosine rule" ? ok("?q= fills the box, so a search is shareable")
-                                   : fail("search", "?q= not applied to the box: " + cos.boxValue);
-    cos.topics[0] === "Sine & Cosine Rule"
-      ? ok('"cosine rule" ranks Sine & Cosine Rule first')
-      : fail("search", '"cosine rule" ranked [' + cos.topics.join(", ") + "]");
-    /^topic\.html\?id=/.test(cos.links[0] || "")
-      ? ok("results link into the topic: " + cos.links[0])
-      : fail("search", "result link malformed: " + cos.links[0]);
+    const ft = await find("factor theorem");
+    ft.loaded === ft.live ? ok("all " + ft.live + " live topics loaded for search")
+                          : fail("search", "only " + ft.loaded + " of " + ft.live + " topics loaded");
+    ft.boxValue === "factor theorem" ? ok("?q= fills the box, so a search is shareable")
+                                     : fail("search", "?q= not applied to the box: " + ft.boxValue);
+    ft.topics[0] === "Polynomials & the Factor Theorem"
+      ? ok('"factor theorem" ranks Polynomials & the Factor Theorem first')
+      : fail("search", '"factor theorem" ranked [' + ft.topics.join(", ") + "]");
+    /^topic\.html\?id=/.test(ft.links[0] || "")
+      ? ok("results link into the topic: " + ft.links[0])
+      : fail("search", "result link malformed: " + ft.links[0]);
 
-    const hp = await find("hire purchase");
-    hp.topics.includes("Consumer Arithmetic")
-      ? ok('"hire purchase" finds Consumer Arithmetic')
-      : fail("search", '"hire purchase" found [' + hp.topics.join(", ") + "]");
+    const cr = await find("chain rule");
+    cr.topics.includes("Differentiation")
+      ? ok('"chain rule" finds Differentiation')
+      : fail("search", '"chain rule" found [' + cr.topics.join(", ") + "]");
 
     const none = await find("zzzznotathing");
     none.topics.length === 0 && /Nothing matches/.test(none.count)
@@ -397,22 +438,23 @@ function watch(page, tag) {
     /* The index deliberately covers only stable text. Questions written out
        literally are searchable; generators are not, because their numbers are
        drawn fresh each time and a snippet would quote numbers the student will
-       never see again. These two topics make that testable: authentic-csec is
-       entirely literal, variation entirely generated. */
-    const lit = await find("simple interest earned");
-    lit.topics.includes("Authentic CSEC Questions")
+       never see again. Two kinds of topic make that testable: the past-paper
+       sets are entirely literal, Kinematics practice entirely generated. */
+    const lit = await find("state the period");
+    lit.topics.includes("Authentic Past Papers")
       ? ok("literal past-paper questions are searchable")
       : fail("search", "literal question not found — got [" + lit.topics.join(", ") + "]");
 
-    /* This phrase is fixed wording inside Variation's generators and appears
-       nowhere in its notes, overview or examples — so Variation showing up here
-       at all would mean generated prompts had been indexed. Asserting on the
-       group's presence rather than on the chips shown: only the top few rows
-       per topic are rendered, and a generated hit scores too low to reach them,
-       so a chip-based check passes even when the exclusion is removed. */
-    const gen = await find("calculate the value of r");
-    gen.topics.includes("Variation")
-      ? fail("search", "generated question text was indexed — Variation matched generator-only wording")
+    /* "A body starts at … m/s" is fixed wording inside a Kinematics generator
+       (kin-e3) and appears nowhere in its notes, overview or examples — so
+       Kinematics showing up here at all would mean generated prompts had been
+       indexed. Asserting on the group's presence rather than on the chips shown:
+       only the top few rows per topic are rendered, and a generated hit scores
+       too low to reach them, so a chip-based check passes even when the
+       exclusion is removed. */
+    const gen = await find("body starts at");
+    gen.topics.includes("Kinematics")
+      ? fail("search", "generated question text was indexed — Kinematics matched generator-only wording")
       : ok("generated questions stay out of the index");
 
     await page.screenshot({ path: path.join(SHOTS, "search.png"), fullPage: false });
@@ -515,9 +557,10 @@ function watch(page, tag) {
        Exam mode rendered its own cards and never recorded anything, so a whole
        timed paper left no trace — the store is wiped first so what is read back
        can only have come from the exam just submitted. */
+    // the store (v2) keeps every attempt: q[qid] = { a: attempts, c: corrects, … }
     const readProgress = () => page.evaluate(tid => {
-      const p = JSON.parse(localStorage.getItem("diligent-am-progress-v1") || "{}")[tid] || {};
-      return { seen: Object.keys(p.seen || {}).sort(), correct: Object.keys(p.correct || {}).sort() };
+      const q = (JSON.parse(localStorage.getItem("diligent-am-progress-v2") || "{}")[tid] || {}).q || {};
+      return { seen: Object.keys(q).sort(), correct: Object.keys(q).filter(k => q[k].c > 0).sort() };
     }, seed);
 
     await page.evaluate(() => localStorage.clear());

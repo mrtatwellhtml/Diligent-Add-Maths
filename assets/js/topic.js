@@ -256,7 +256,7 @@
     ov.innerHTML = Diligent.protectMath(`<h2>Overview</h2>${content.overview}`);
     pNotes.appendChild(ov);
   }
-  content.notes.forEach(sec => {
+  (content.notes || []).forEach(sec => {
     const s = Diligent.el("div", "note-section");
     s.innerHTML = Diligent.protectMath(`<h2>${sec.heading}</h2>${sec.html}`);
     pNotes.appendChild(s);
@@ -273,7 +273,7 @@
   // EXAMPLES
   const pEx = Diligent.el("div", "tab-panel"); pEx.id = "panel-examples";
   pEx.appendChild(Diligent.el("p", "tier-desc", "Fully worked examples. Try each one yourself first, then reveal the steps."));
-  content.examples.forEach((ex, i) => pEx.appendChild(exampleCard(ex, i)));
+  (content.examples || []).forEach((ex, i) => pEx.appendChild(exampleCard(ex, i)));
   panels.appendChild(pEx);
 
   // PRACTICE (tiers)
