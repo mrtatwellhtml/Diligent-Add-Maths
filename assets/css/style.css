@@ -185,6 +185,8 @@ a:hover { text-decoration: underline; }
 .feedback.no { color: var(--rose); }
 .worked { margin-top: 12px; padding: 12px 14px; background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; }
 .worked[hidden] { display: none; }
+/* working is laid out a step a line (rand.js layoutWork); on a very narrow phone a long block scrolls in its box, never the page */
+.worked .katex:has(.mtable) { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding-right: 3px; } /* room for KaTeX's 2px Safari spacer */
 
 .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
 

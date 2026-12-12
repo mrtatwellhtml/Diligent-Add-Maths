@@ -219,14 +219,10 @@
           } },
         { id: "l-x3", gen: (R) => {
             // solve 2 log x = log(a) + log(x + b) style -> x^2 = a(x+b). keep integer root.
-            const root=R.int(3,7), a=R.int(2,4);
-            // x^2 = a(x + b) -> b = (x^2 - a x)/a with x=root
+            // x^2 = a(x + b) -> b = (x^2 - a x)/a with x=root; a root that is a multiple of a keeps b a whole number
+            // (the old fallback rounded an irrational root up and marked the true root wrong)
+            const a=R.int(2,4), root=a*R.int(2,3);
             const b=(root*root - a*root)/a;
-            if (!Number.isInteger(b) || b<=0) { const bb=2; const rr=Math.ceil((a+Math.sqrt(a*a+4*a*bb))/2);
-              return { type:"numeric", answer:rr, tol:0.001, placeholder:"value of x", source:"Log equation",
-                prompt:`Solve $2\\log x=\\log ${a}+\\log(x+${bb})$ (positive root).`,
-                solution:`<p>$x^2=${a}(x+${bb})\\Rightarrow x^2-${a}x-${a*bb}=0.$ Solve for the positive root $x=${rr}$ (approx).</p>` };
-            }
             return { type:"numeric", answer:root, tol:0.001, placeholder:"value of x", source:"Log equation",
               prompt:`Solve $2\\log x=\\log ${a}+\\log(x+${b})$.`,
               solution:`<p>$\\log x^2=\\log[${a}(x+${b})]\\Rightarrow x^2=${a}x+${a*b}\\Rightarrow x^2-${a}x-${a*b}=0.$ Positive root: $x=${root}.$</p>` };

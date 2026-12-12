@@ -55,7 +55,7 @@
        progress store is keyed by definition so a topic's tally means the same
        thing however the numbers came out. */
     const items = chosen.map(c => {
-      const q = c.q.gen ? c.q.gen(window.DiligentRand) : c.q;
+      const q = window.DiligentRand.tidy(c.q.gen ? c.q.gen(window.DiligentRand) : c.q);
       return { q, qid: c.q.id, title: c.title, id: c.id, sel: null, input: null };
     });
 

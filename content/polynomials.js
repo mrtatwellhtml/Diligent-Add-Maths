@@ -364,9 +364,10 @@
             const b=-(r+s+t), c=(r*s+r*t+s*t), d=-(r*s*t);
             const coeffs=[1,b,c,d];
             const sumSq=r*r+s*s+t*t;
+            const sq = v => v < 0 ? `(${v})^2` : `${v}^2`;   // a negative root is squared in brackets
             return { type:"numeric", answer:sumSq, tol:0.001, placeholder:"a number", source:"Roots of a cubic",
               prompt:`The cubic $${poly(coeffs)}=0$ has three roots. Find the sum of the squares of the roots.`,
-              solution:`<p>The roots are $${r},${s},${t}$ (by factorising). Sum of squares $=${r}^2+${s}^2+${t}^2=${sumSq}.$ (Also $=(\\sum r)^2-2\\sum rs = (${-b})^2-2(${c})=${sumSq}$.)</p>` };
+              solution:`<p>The roots are $${r},${s},${t}$ (by factorising). Sum of squares $=${sq(r)}+${sq(s)}+${sq(t)}=${sumSq}.$ (Also $=(\\sum r)^2-2\\sum rs = (${-b})^2-2(${c})=${sumSq}$.)</p>` };
           } },
         { id: "poly-x3", gen: (R) => {
             // divide and find quotient's constant term

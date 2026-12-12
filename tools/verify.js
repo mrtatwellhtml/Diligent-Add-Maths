@@ -32,12 +32,20 @@ let problems = 0;
 for (const id of topics) {
   const c = C[id];
   if (!c) { console.log("NO CONTENT", id); problems++; continue; }
-  const all = [...c.practice.easy, ...c.practice.medium, ...c.practice.hard, ...c.practice.extension, ...c.pastpaper];
+  const p = c.practice || {};   // the past-paper files have no practice tiers
+  const all = [...(p.easy || []), ...(p.medium || []), ...(p.hard || []), ...(p.extension || []), ...(c.pastpaper || [])];
   for (const qd of all) {
     const seen = new Set();
     for (let i = 0; i < RUNS; i++) {
-      let q; try { q = qd.gen ? qd.gen(R) : qd; } catch (e) { problems++; console.log("THROW", id, qd.id, e.message); break; }
+      let q; try { q = R.tidy(qd.gen ? qd.gen(R) : qd); } catch (e) { problems++; console.log("THROW", id, qd.id, e.message); break; }
       if (!q.prompt || !q.solution || !q.type) { problems++; console.log("FIELDS", id, qd.id); break; }
+      // what students see is tidied (rand.js tidy): the question tidy; the working shows each step
+      // (x − (−3) = x + 3), one line of solving per line, and tidying it again changes nothing
+      const asked = [q.prompt, ...(q.options || [])].map(String).join(" ");
+      if (R.tidyMath(asked) !== asked) { problems++; console.log("UNTIDY", id, qd.id, "\n ", asked.slice(0, 300)); break; }
+      const untidyWork = [q.solution, ...(q.hints || [])].map(String).find((w) =>
+        R.layoutWork(R.tidyMath(w, true)) !== w || /\$[^$]*([-+]\s*-\s*\d)[^$]*\$/.test(w));
+      if (untidyWork) { problems++; console.log("UNTIDY WORKING", id, qd.id, "\n ", untidyWork.slice(0, 300)); break; }
       if (odd(q.prompt) || odd(q.solution)) { problems++; console.log("ODD $", id, qd.id, "\n ", q.prompt, "\n ", q.solution); break; }
       if (q.type === "mcq") {
         if (!Array.isArray(q.options) || q.options.length < 2 || new Set(q.options).size !== q.options.length ||

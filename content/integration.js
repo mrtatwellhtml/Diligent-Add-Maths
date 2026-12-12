@@ -108,6 +108,9 @@
           } },
         { id: "int-m2", gen: (R) => {
             const k=R.int(1,3);
+            if (k === 1) return { type:"short", answer:[`-\\cos x + C`, `-cos x + C`, `-cosx+C`, `-cos(x) + C`, `-cos(x)+C`], placeholder:"the integral", source:"Trig integral",
+              prompt:`Find $\\displaystyle\\int \\sin x\\,dx$.`,
+              solution:`<p>$=-\\cos x+C.$</p>` };
             return { type:"short", answer:[`-\\dfrac{1}{${k}}\\cos ${k}x + C`, `-1/${k} cos ${k}x + C`, `-\\tfrac1{${k}}\\cos${k}x+C`], placeholder:"the integral", source:"Trig integral",
               prompt:`Find $\\displaystyle\\int \\sin ${k}x\\,dx$.`,
               solution:`<p>$=-\\dfrac1{${k}}\\cos ${k}x+C.$</p>` };

@@ -55,7 +55,7 @@
 
     function draw() {
       card._tries = 0;
-      const q = qdef.gen ? qdef.gen(window.DiligentRand) : qdef;
+      const q = window.DiligentRand.tidy(qdef.gen ? qdef.gen(window.DiligentRand) : qdef);
       const src = q.source || qdef.source;
       if (src) { srcSpan.textContent = src; srcSpan.style.display = ""; }
       else srcSpan.style.display = "none";

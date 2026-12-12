@@ -256,7 +256,7 @@
             return { type:"short", answer:[`x^2 ${sgn(-ns)}x ${sgn(np)}=0`, `x^2${sgn(-ns).replace(' ','')}x${sgn(np).replace(' ','')}=0`, `x^2 ${sgn(-ns)}x ${sgn(np)}`],
               placeholder:"x^2 + ... = 0", source:"New quadratic from roots",
               prompt:`The roots of $${quad(1,b,c)}=0$ are $\\alpha,\\beta$. Find a quadratic equation whose roots are $(\\alpha ${sgn(n)})$ and $(\\beta ${sgn(n)})$.`,
-              solution:`<p>$\\alpha+\\beta=${s}$, $\\alpha\\beta=${p}$. New sum $=(\\alpha+\\beta)+2(${n})=${ns}$; new product $=\\alpha\\beta+${n}(\\alpha+\\beta)+${n}^2=${np}$. Equation: $x^2 ${sgn(-ns)}x ${sgn(np)}=0.$</p>` };
+              solution:`<p>$\\alpha+\\beta=${s}$, $\\alpha\\beta=${p}$. New sum $=(\\alpha+\\beta)+2(${n})=${ns}$; new product $=\\alpha\\beta+${n < 0 ? `(${n})` : n}(\\alpha+\\beta)+${n < 0 ? `(${n})` : n}^2=${np}$. Equation: $x^2 ${sgn(-ns)}x ${sgn(np)}=0.$</p>` };
           } },
         { id: "q-h3", gen: (R) => {
             // range of a(x+h)^2 + k, ask stated range inequality value k with direction
@@ -330,7 +330,7 @@
             const val=s*s*s-3*p*s; // alpha^3+beta^3 = (a+b)^3 - 3ab(a+b)
             return { type:"numeric", answer:val, tol:0.001, placeholder:"value", source:"Roots identity",
               prompt:`The roots of $${quad(1,b,c)}=0$ are $\\alpha,\\beta$. Find $\\alpha^3+\\beta^3$.`,
-              solution:`<p>$\\alpha+\\beta=${s},\\;\\alpha\\beta=${p}$. $\\alpha^3+\\beta^3=(\\alpha+\\beta)^3-3\\alpha\\beta(\\alpha+\\beta)=${s}^3-3(${p})(${s})=${val}.$</p>` };
+              solution:`<p>$\\alpha+\\beta=${s},\\;\\alpha\\beta=${p}$. $\\alpha^3+\\beta^3=(\\alpha+\\beta)^3-3\\alpha\\beta(\\alpha+\\beta)=${s < 0 ? `(${s})` : s}^3-3(${p})(${s})=${val}.$</p>` };
           } },
         { id: "q-x4", gen: (R) => {
             // sqrt equation: x - (p+q)√x + pq = 0, u=√x, u=p,q -> x = p^2, q^2

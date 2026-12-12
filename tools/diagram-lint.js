@@ -82,7 +82,7 @@ const N = parseInt(process.argv[2] || "150", 10);
       for (const [tier, list] of Object.entries(tiers))
         for (const qd of list)
           for (let i = 0; i < (qd.gen ? N : 1); i++) {
-            let q; try { q = qd.gen ? qd.gen(window.DiligentRand) : qd; } catch (e) { break; }
+            let q; try { q = window.DiligentRand.tidy(qd.gen ? qd.gen(window.DiligentRand) : qd); } catch (e) { break; }
             measure(q.prompt, `${id}/${tier}/${qd.id} prompt`);
             measure(q.solution, `${id}/${tier}/${qd.id} solution`);
           }

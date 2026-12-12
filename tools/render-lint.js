@@ -87,7 +87,7 @@ const N = parseInt(process.argv[2] || "60", 10);
           const seen = new Set();
           for (let i = 0; i < (qd.gen ? N : 1); i++) {
             let q;
-            try { q = qd.gen ? qd.gen(window.DiligentRand) : qd; }
+            try { q = window.DiligentRand.tidy(qd.gen ? qd.gen(window.DiligentRand) : qd); }
             catch (e) { out.push({ where: `${id}/${tier}/${qd.id}`, kind: "GEN THREW", detail: e.message }); break; }
             const before = out.length;
             check(q.prompt, `${id}/${tier}/${qd.id} prompt`);

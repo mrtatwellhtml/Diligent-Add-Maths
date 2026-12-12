@@ -75,7 +75,7 @@
           if (!t || !c) return;
           const def = pickDef(c);
           if (!def) return;
-          const q = def.gen ? def.gen(R) : def;
+          const q = R.tidy(def.gen ? def.gen(R) : def);
           items.push({ id: id, title: t.title, strand: t.strand, qid: def.id, q: q });
         });
       }

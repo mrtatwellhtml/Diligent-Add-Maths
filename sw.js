@@ -1,7 +1,7 @@
 /* Diligent Add Maths — service worker (offline support) */
 /* IMPORTANT: bump this version on EVERY content or code change, otherwise
    installed users keep the previously cached (stale) files forever. */
-const CACHE = "diligent-am-v15";
+const CACHE = "diligent-am-v16";
 
 /* The topic list is read from the registry rather than kept as a second
    hand-maintained copy here — a topic that was added to content/index.js
