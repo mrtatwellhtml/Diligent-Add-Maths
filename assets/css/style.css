@@ -121,6 +121,7 @@ a:hover { text-decoration: underline; }
 .callout.key { border-left-color: var(--teal); background: #effcf9; }
 .callout.warn { border-left-color: var(--amber); background: #fff8ec; }
 .formula { text-align: center; background: #f8fafc; border: 1px dashed var(--line); border-radius: 10px; padding: 10px; margin: 12px 0; }
+.formula .base, .solution .base, .worked .base { margin: 3px 0; } /* stacked fractions do not touch */
 
 /* ---------- Examples ---------- */
 .example {
@@ -203,6 +204,7 @@ a:hover { text-decoration: underline; }
   .hero h1 { font-size: 1.5rem; }
   .site-header nav { display: none; }
   .wrap { padding: 18px 14px 70px; }
+  .formula { font-size: .84em; padding: 10px 6px; }
 }
 
 /* ---------- Print (worksheets) ---------- */

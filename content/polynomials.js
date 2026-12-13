@@ -41,11 +41,76 @@
   // (x - r) as a linear factor label with correct sign
   const linFactor = r => (r === 0 ? "x" : `(x ${sgn(-r)})`);
 
+  /* ---- 1A1: the four operations (coefficients highest power first) ---- */
+  const add = (p, q, k = 1) => {           // p + k q
+    const n = Math.max(p.length, q.length), at = (c, i) => c[i - (n - c.length)] || 0;
+    return Array.from({ length: n }, (_, i) => at(p, i) + k * at(q, i));
+  };
+  const mul = (p, q) => {
+    const out = Array(p.length + q.length - 1).fill(0);
+    p.forEach((a, i) => q.forEach((b, j) => { out[i + j] += a * b; }));
+    return out;
+  };
+  // the same terms with a sign on the first one too, for carrying on a line: "- 2x^{2}+ 3"
+  const signed = c => { const t = poly(c); return /^-/.test(t) ? t : "+ " + t; };
+  // a polynomial as a student types it, in the usual spellings: 2x^3 - x + 4, 2x^3-x+4, 2x³ - x + 4, 2x³-x+4
+  const spell = c => {
+    const t = poly(c).replace(/[{}]/g, "").replace(/\s+/g, "");
+    const wide = t.replace(/(.)([+-])/g, "$1 $2 ");
+    const up = x => x.replace(/\^(\d)/g, (m, d) => ({ 2: "²", 3: "³", 4: "⁴" })[d]);
+    return [wide, t, up(wide), up(t)].filter((x, i, all) => all.indexOf(x) === i);
+  };
+  const typed = t => [t, t.replace(/\s+/g, "")];
+  const list = o => {                       // a=1, b=-3 in the usual spellings
+    const named = Object.keys(o).map(k => k + "=" + o[k]), bare = Object.values(o);
+    return [named.join(", "), named.join(","), bare.join(", "), bare.join(",")];
+  };
+  // Long division by a divisor that starts with x^n, set out as it is written on paper.
+  // Each power keeps its own column; the rule under a line means "subtract".
+  function longDivision(f, d) {
+    const n = f.length, rows = [], left = f.slice(), q = [];
+    const put = (c, i, first) => {          // one term in column i
+      const p = n - 1 - i;
+      if (c === 0) return "$" + (first ? "" : "{}+") + "0" + (p ? (p === 1 ? "x" : "x^{" + p + "}") : "") + "$";
+      return "$" + (first ? "" : "{}") + term(c, p, first) + "$";
+    };
+    const row = (head, cells, rule) => rows.push({ head, cells, rule });
+    const top = Array(n).fill("");
+    row("", top);
+    row("$" + poly(d) + "$", f.map((c, i) => put(c, i, i === 0)), "all");
+    for (let i = 0; i + d.length <= n; i++) {
+      const k = left[i]; q.push(k);
+      if (k === 0) continue;
+      top[i + d.length - 1] = put(k, i + d.length - 1, q.filter(Boolean).length === 1);
+      const take = Array(n).fill(""), rest = Array(n).fill("");
+      d.forEach((c, j) => { if (c) take[i + j] = put(k * c, i + j, j === 0); left[i + j] -= k * c; });
+      row("&minus;", take);
+      const end = Math.min(n - 1, i + d.length);
+      let first = true;
+      for (let j = i + 1; j <= end; j++) if (left[j]) { rest[j] = put(left[j], j, first); first = false; }
+      if (first) rest[end] = "$0$";
+      row("", rest, [i, end]);
+    }
+    // the quotient stands over its own powers
+    const deg = q.length - 1; top.fill("");
+    q.forEach((c, i) => { if (c) top[n - 1 - (deg - i)] = "$" + (i === 0 ? "" : "{}") + term(c, deg - i, i === 0) + "$"; });
+    const line = "1.5px solid currentColor", cell = "border:0;padding:.2em .3em;text-align:right;white-space:nowrap;background:none;";
+    // a wide one is set smaller on a phone, so the whole division is in view
+    const size = n + d.length > 6 ? `clamp(10.5px,${n > 4 ? 3.1 : 3.4}vw,1em)` : "1em";
+    const html = "<div style='overflow-x:auto;margin:12px 0'><table style='border-collapse:collapse;width:auto;margin:0;font-size:" + size + "'>" + rows.map(r =>
+      "<tr><td style='" + cell + (r.rule === "all" ? "border-right:" + line + ";" : "") + "'>" + r.head + "</td>" +
+      r.cells.map((c, i) => "<td style='" + cell + (r.rule === "all" || (r.rule && i >= r.rule[0] && i <= r.rule[1]) ? "border-top:" + line + ";" : "") + "'>" + c + "</td>").join("") + "</tr>").join("") + "</table></div>";
+    return { html, q, r: left.slice(n - d.length + 1) };
+  }
+
   C["polynomials"] = {
     id: "polynomials",
     title: "Polynomials & the Factor Theorem",
 
     pitfalls: [
+      "Subtracting a bracket changes <strong>every</strong> sign inside it: $-(x^2-4x+5)=-x^2+4x-5$.",
+      "In long division, leave a place for a missing power. Write $x^3+0x^2+2x-1$, not $x^3+2x-1$.",
+      "Cancelling terms instead of factors: $\\dfrac{x+6}{x+2}$ does <strong>not</strong> cancel. Factorise first, and cancel only whole brackets.",
       "Sign of the test value: for $(x-a)$ substitute $x=a$, but for $(x+a)$ substitute $x=-a$.",
       "Confusing the two theorems — a <em>remainder</em> is just $f(a)$ (usually non-zero); a <em>factor</em> needs $f(a)=0$.",
       "For a divisor $(bx-a)$, substituting $x=a$ instead of $x=\\dfrac{a}{b}$.",
@@ -53,7 +118,7 @@
     ],
 
     overview:
-      "<p>A <strong>polynomial</strong> in $x$ is a sum of terms of the form $ax^n$ where $n$ is a non-negative integer. This topic is about the arithmetic of polynomials and two powerful shortcuts — the <strong>Remainder Theorem</strong> and the <strong>Factor Theorem</strong> — that let you find remainders and factors without doing long division.</p>" +
+      "<p>A <strong>polynomial</strong> in $x$ is a sum of terms of the form $ax^n$ where $n$ is a non-negative integer. This topic starts with the arithmetic of polynomials &mdash; adding, subtracting, multiplying and dividing them, and working with algebraic fractions &mdash; and then two powerful shortcuts — the <strong>Remainder Theorem</strong> and the <strong>Factor Theorem</strong> — that let you find remainders and factors without doing long division.</p>" +
       "<div class='callout key'><strong>The two theorems in one line:</strong> when $f(x)$ is divided by $(x-a)$, the remainder is $f(a)$; and $(x-a)$ is a factor of $f(x)$ exactly when $f(a)=0$.</div>" +
       "<p class='no-print'><em>Every practice question has a <strong>🔁 New numbers</strong> button — press it for a fresh version of the same question type.</em></p>",
 
@@ -61,30 +126,66 @@
       { heading: "1. Polynomials and their degree",
         html:
           "<p>A polynomial of degree $n$ is $a_nx^n + a_{n-1}x^{n-1} + \\dots + a_1x + a_0$, with $a_n \\ne 0$. The <strong>degree</strong> is the highest power; the <strong>leading coefficient</strong> is $a_n$; the <strong>constant term</strong> is $a_0$.</p>" +
-          "<ul><li>Degree 1 — linear, e.g. $2x+3$.</li><li>Degree 2 — quadratic, e.g. $x^2-5x+6$.</li><li>Degree 3 — cubic; Degree 4 — quartic.</li></ul>" +
-          "<p>To <strong>add</strong> or <strong>subtract</strong>, collect like terms. To <strong>multiply</strong>, expand every pair of terms and collect. The degree of a product is the sum of the degrees.</p>" },
-      { heading: "2. Dividing polynomials",
+          "<ul><li>Degree 1 — linear, e.g. $2x+3$.</li><li>Degree 2 — quadratic, e.g. $x^2-5x+6$.</li><li>Degree 3 — cubic; Degree 4 — quartic.</li></ul>" },
+      { heading: "2. Adding and subtracting",
+        html:
+          "<p>Only <strong>like terms</strong> (the same power of $x$) can be joined. To add, remove the brackets and collect them:</p>" +
+          "<div class='formula'>$(2x^3-x^2+4)+(x^3+5x^2-3x)$<br>$=2x^3+x^3-x^2+5x^2-3x+4$<br>$=3x^3+4x^2-3x+4$</div>" +
+          "<p>To subtract, change the sign of <strong>every</strong> term in the second bracket, then collect:</p>" +
+          "<div class='formula'>$(2x^3-x^2+4)-(x^3+5x^2-3x)$<br>$=2x^3-x^2+4-x^3-5x^2+3x$<br>$=x^3-6x^2+3x+4$</div>" },
+      { heading: "3. Multiplying",
+        html:
+          "<p>Multiply <strong>every</strong> term in the first bracket by <strong>every</strong> term in the second. Take the first bracket one term at a time, so nothing is missed:</p>" +
+          "<div class='formula'>$(x+2)(x^2-3x+1)$<br>$=x(x^2-3x+1)+2(x^2-3x+1)$<br>$=x^3-3x^2+x+2x^2-6x+2$<br>$=x^3-x^2-5x+2$</div>" +
+          "<p>The degree of a product is the sum of the degrees: here $1+2=3$.</p>" +
+          "<p><strong>Quick check:</strong> put $x=1$ into the question and into the answer. Here $(3)(-1)=-3$ and $1-1-5+2=-3$, so they agree.</p>" },
+      { heading: "4. Dividing polynomials: long division",
         html:
           "<p>Dividing $f(x)$ by a divisor $d(x)$ gives a <strong>quotient</strong> $q(x)$ and a <strong>remainder</strong> $r(x)$ whose degree is less than that of $d(x)$:</p>" +
           "<div class='formula'>$f(x) = d(x)\\,q(x) + r(x)$</div>" +
-          "<p>If you divide by a <em>linear</em> divisor $(x-a)$ the remainder is a single number. Long division always works, but for a linear divisor the Remainder Theorem is far faster.</p>" },
-      { heading: "3. The Remainder Theorem",
+          "<p>It works just like long division of numbers. Repeat four moves: <strong>divide, multiply, subtract, bring down</strong>. Here is $2x^3-3x^2+x-5$ divided by $x-2$:</p>" +
+          longDivision([2, -3, 1, -5], [1, -2]).html +
+          "<ol><li><strong>Divide</strong> the first terms: $2x^3\\div x=2x^2$. Write it on top.</li>" +
+          "<li><strong>Multiply</strong> back: $2x^2(x-2)=2x^3-4x^2$. Write it underneath.</li>" +
+          "<li><strong>Subtract</strong>: $-3x^2-(-4x^2)=-3x^2+4x^2=x^2$.</li>" +
+          "<li><strong>Bring down</strong> the next term, $+x$, and start again with $x^2+x$.</li></ol>" +
+          "<p>Stop when what is left has a smaller degree than the divisor. The quotient is $2x^2+x+3$ and the remainder is $1$:</p>" +
+          "<div class='formula'>$2x^3-3x^2+x-5$<br>$=(x-2)(2x^2+x+3)+1$</div>" +
+          "<p>If you only need the <em>remainder</em>, and the divisor is linear, the Remainder Theorem below is far faster.</p>" },
+      { heading: "5. Dividing by a quadratic, and missing powers",
+        html:
+          "<p>The four moves are the same. If a power of $x$ is missing, hold its place with a zero first. For $x^4+x^3+2x+1$ divided by $x^2+2x-1$, write $x^4+x^3+0x^2+2x+1$:</p>" +
+          longDivision([1, 1, 0, 2, 1], [1, 2, -1]).html +
+          "<p>Now the divisor has degree 2, so stop when what is left has degree 1 or less. The remainder is $-5x+4$:</p>" +
+          "<div class='formula'>$x^4+x^3+2x+1$<br>$=(x^2+2x-1)(x^2-x+3)-5x+4$</div>" },
+      { heading: "6. Algebraic fractions",
+        html:
+          "<p>These follow the same rules as ordinary fractions. <strong>Factorise first</strong>, every time.</p>" +
+          "<p><strong>Simplify:</strong> cancel a bracket that is on the top <em>and</em> on the bottom.</p>" +
+          "<div class='formula'>$\\dfrac{x^2+5x+6}{x^2-4}$<br>$=\\dfrac{(x+2)(x+3)}{(x+2)(x-2)}$<br>$=\\dfrac{x+3}{x-2}$</div>" +
+          "<p><strong>Multiply:</strong> factorise, cancel, then multiply what is left.</p>" +
+          "<div class='formula'>$\\dfrac{x^2-9}{2x}\\times\\dfrac{6x}{x+3}$<br>$=\\dfrac{(x-3)(x+3)}{2x}\\times\\dfrac{6x}{x+3}$<br>$=3(x-3)$</div>" +
+          "<p><strong>Divide:</strong> turn the <em>second</em> fraction upside down and multiply.</p>" +
+          "<div class='formula'>$\\dfrac{x^2-4}{x^2+5x}\\div\\dfrac{x-2}{x}$<br>$=\\dfrac{(x-2)(x+2)}{x(x+5)}\\times\\dfrac{x}{x-2}$<br>$=\\dfrac{x+2}{x+5}$</div>" +
+          "<p><strong>Add or subtract:</strong> write both over a common denominator, then join the tops. Keep the second top in a bracket.</p>" +
+          "<div class='formula'>$\\dfrac{3}{x-1}-\\dfrac{2}{x+2}$<br>$=\\dfrac{3(x+2)-2(x-1)}{(x-1)(x+2)}$<br>$=\\dfrac{3x+6-2x+2}{(x-1)(x+2)}$<br>$=\\dfrac{x+8}{(x-1)(x+2)}$</div>" },
+      { heading: "7. The Remainder Theorem",
         html:
           "<div class='callout key'>When a polynomial $f(x)$ is divided by $(x-a)$, the remainder is $f(a)$.</div>" +
           "<p>Why: writing $f(x) = (x-a)q(x) + R$ and substituting $x=a$ gives $f(a) = 0\\cdot q(a) + R = R$.</p>" +
           "<p>For a divisor of the form $(bx-a)$, the remainder is $f\\!\\left(\\dfrac{a}{b}\\right)$, because $bx-a=0$ when $x=\\dfrac{a}{b}$.</p>" },
-      { heading: "4. The Factor Theorem",
+      { heading: "8. The Factor Theorem",
         html:
           "<div class='callout key'>$(x-a)$ is a factor of $f(x)$ if and only if $f(a)=0$.</div>" +
           "<p>This is just the Remainder Theorem with a zero remainder: if $f(a)=0$ then dividing by $(x-a)$ leaves nothing over, so $(x-a)$ divides $f(x)$ exactly.</p>" +
           "<p>To test possible factors of a cubic with integer coefficients, try $x=\\pm$(factors of the constant term).</p>" },
-      { heading: "5. Finding unknown coefficients",
+      { heading: "9. Finding unknown coefficients",
         html:
           "<p>If you are told a remainder or a factor, substitute to get an equation in the unknown.</p>" +
           "<ul><li>&ldquo;$(x-a)$ is a factor&rdquo; $\\Rightarrow f(a)=0$.</li>" +
           "<li>&ldquo;the remainder on division by $(x-a)$ is $R$&rdquo; $\\Rightarrow f(a)=R$.</li></ul>" +
           "<p>Two unknowns need two such statements, giving two simultaneous equations.</p>" },
-      { heading: "6. Factorising a cubic fully",
+      { heading: "10. Factorising a cubic fully",
         html:
           "<p>To factorise a cubic $f(x)$ completely:</p>" +
           "<ol><li>Use the Factor Theorem to find one factor $(x-a)$ (test small values).</li>" +
@@ -94,6 +195,51 @@
     ],
 
     examples: [
+      { tag: "Add and subtract",
+        problem: "<p>Given $f(x)=2x^3-x^2+4$ and $g(x)=x^3-3x^2+5x-1$, find $f(x)-2g(x)$.</p>",
+        steps: [
+          "<span class='label'>Write it out, in brackets.</span> $(2x^3-x^2+4)-2(x^3-3x^2+5x-1)$",
+          "<span class='label'>Multiply by the $-2$.</span> Every sign in the second bracket changes.<br>$2x^3-x^2+4-2x^3+6x^2-10x+2$",
+          "<span class='label'>Put like terms together.</span> $2x^3-2x^3-x^2+6x^2-10x+4+2$",
+          "<strong>Answer:</strong> $5x^2-10x+6$. The $x^3$ terms cancelled." ] },
+      { tag: "Multiply",
+        problem: "<p>Expand and simplify $(2x-3)(x^2+4x-5)$.</p>",
+        steps: [
+          "<span class='label'>Take the first bracket one term at a time.</span> $2x(x^2+4x-5)-3(x^2+4x-5)$",
+          "<span class='label'>Expand.</span> $2x^3+8x^2-10x-3x^2-12x+15$",
+          "<span class='label'>Put like terms together.</span> $2x^3+8x^2-3x^2-10x-12x+15$",
+          "<strong>Answer:</strong> $2x^3+5x^2-22x+15$." ] },
+      { tag: "Long division",
+        problem: "<p>Find the quotient and the remainder when $x^3-2x^2-5x+9$ is divided by $x-3$.</p>",
+        steps: [
+          "<span class='label'>Divide, multiply, subtract.</span> $x^3\\div x=x^2$<br>$x^2(x-3)=x^3-3x^2$<br>$-2x^2-(-3x^2)=-2x^2+3x^2=x^2$",
+          "<span class='label'>Bring down $-5x$ and go again.</span> $x^2\\div x=x$<br>$x(x-3)=x^2-3x$<br>$-5x-(-3x)=-5x+3x=-2x$",
+          "<span class='label'>Bring down $+9$ and go again.</span> $-2x\\div x=-2$<br>$-2(x-3)=-2x+6$<br>$9-6=3$",
+          "<span class='label'>On paper it looks like this.</span>" + longDivision([1, -2, -5, 9], [1, -3]).html,
+          "<strong>Answer:</strong> the quotient is $x^2+x-2$ and the remainder is $3$." ] },
+      { tag: "Dividing by a quadratic",
+        problem: "<p>Divide $2x^3+3x-4$ by $x^2-x+2$.</p>",
+        steps: [
+          "<span class='label'>Hold the missing place.</span> There is no $x^2$ term, so write $2x^3+0x^2+3x-4$.",
+          "<span class='label'>Divide and multiply.</span> $2x^3\\div x^2=2x$<br>$2x(x^2-x+2)=2x^3-2x^2+4x$",
+          "<span class='label'>Subtract.</span> $0x^2-(-2x^2)=2x^2$<br>$3x-4x=-x$",
+          "<span class='label'>Bring down $-4$ and go again.</span> $2x^2\\div x^2=2$<br>$2(x^2-x+2)=2x^2-2x+4$<br>$-x-(-2x)=-x+2x=x$<br>$-4-4=-8$",
+          "<span class='label'>On paper it looks like this.</span>" + longDivision([2, 0, 3, -4], [1, -1, 2]).html,
+          "<strong>Answer:</strong> the quotient is $2x+2$ and the remainder is $x-8$." ] },
+      { tag: "A single fraction",
+        problem: "<p>Write $\\dfrac{4}{x+1}-\\dfrac{3}{x-2}$ as a single fraction.</p>",
+        steps: [
+          "<span class='label'>Common denominator.</span> Multiply the top and bottom of each fraction by what it is missing.<br>$\\dfrac{4(x-2)}{(x+1)(x-2)}-\\dfrac{3(x+1)}{(x+1)(x-2)}$",
+          "<span class='label'>Join the tops.</span> $\\dfrac{4(x-2)-3(x+1)}{(x+1)(x-2)}$",
+          "<span class='label'>Expand the top.</span> $4x-8-3x-3$. The $-3$ multiplies both terms.",
+          "<strong>Answer:</strong> $\\dfrac{x-11}{(x+1)(x-2)}$." ] },
+      { tag: "Dividing fractions",
+        problem: "<p>Simplify $\\dfrac{x^2-9}{x^2+2x}\\div\\dfrac{x-3}{x}$.</p>",
+        steps: [
+          "<span class='label'>Turn the second fraction upside down, and multiply.</span> $\\dfrac{x^2-9}{x^2+2x}\\times\\dfrac{x}{x-3}$",
+          "<span class='label'>Factorise.</span> $\\dfrac{(x-3)(x+3)}{x(x+2)}\\times\\dfrac{x}{x-3}$",
+          "<span class='label'>Cancel</span> the $(x-3)$ and the $x$, each on the top and on the bottom.",
+          "<strong>Answer:</strong> $\\dfrac{x+3}{x+2}$." ] },
       { tag: "Remainder Theorem",
         problem: "<p>Find the remainder when $f(x)=2x^3-3x^2+x-5$ is divided by $(x-2)$.</p>",
         steps: [
@@ -114,12 +260,13 @@
           "Set $4k=0 \\Rightarrow k=0.$",
           "<strong>Answer:</strong> $k=0$." ] },
       { tag: "Two unknowns",
-        problem: "<p>$f(x)=2x^3+ax^2+bx-6$ has $(x-1)$ as a factor and leaves remainder $-20$ when divided by $(x+2)$. Find $a$ and $b$.</p>",
+        problem: "<p>$f(x)=2x^3+ax^2+bx-6$ has $(x-1)$ as a factor and leaves remainder $-12$ when divided by $(x+2)$. Find $a$ and $b$.</p>",
         steps: [
           "<span class='label'>Factor:</span> $f(1)=0$. $\\;2+a+b-6=0 \\Rightarrow a+b=4.$",
-          "<span class='label'>Remainder:</span> $f(-2)=-20$. $\\;2(-8)+a(4)+b(-2)-6=-20 \\Rightarrow -16+4a-2b-6=-20 \\Rightarrow 4a-2b=2 \\Rightarrow 2a-b=1.$",
-          "Add $a+b=4$ and $2a-b=1$: $\\;3a=5$… re-check with tidy numbers below in practice. Solving: $a=\\tfrac{5}{3}$? Use the practice generators for clean integer versions.",
-          "<strong>Method to remember:</strong> each 'factor' or 'remainder' fact gives one equation; solve simultaneously." ] },
+          "<span class='label'>Remainder:</span> $f(-2)=-12$. $\\;2(-8)+a(4)+b(-2)-6=-12 \\Rightarrow -16+4a-2b-6=-12 \\Rightarrow 4a-2b=10 \\Rightarrow 2a-b=5.$",
+          "<span class='label'>Solve together.</span> Add $a+b=4$ and $2a-b=5$, so that $b$ goes: $3a=9 \\Rightarrow a=3.$",
+          "<span class='label'>Put $a$ back.</span> $3+b=4 \\Rightarrow b=1.$",
+          "<strong>Answer:</strong> $a=3$ and $b=1$. Each fact about a factor or a remainder gives one equation." ] },
       { tag: "Factorise a cubic",
         problem: "<p>Factorise $f(x)=x^3-2x^2-5x+6$ completely.</p>",
         steps: [
@@ -188,6 +335,33 @@
             return { type:"numeric", answer:ans, tol:0.001, placeholder:"the remainder", source:"Divisor bx − a",
               prompt:`Find the remainder when $f(x)=${poly(coeffs)}$ is divided by $(2x-${num})$.`,
               solution:`<p>$2x-${num}=0$ at $x=\\tfrac{${num}}{2}$. Remainder $=f\\!\\left(\\tfrac{${num}}{2}\\right)=${R.fmt(ans,4)}.$</p>` };
+          } },
+        { id: "poly-e7", gen: (R) => {
+            const f=[R.int(2,5),R.intExcept(-5,5,0),R.intExcept(-6,6,0),R.intExcept(-7,7,0)], g=[R.int(1,4),R.intExcept(-5,5,0),R.intExcept(-6,6,0),R.intExcept(-7,7,0)];
+            const ans=add(f,g);
+            return { type:"short", answer:spell(ans), placeholder:"e.g. 3x^3 - x + 4", source:"Adding polynomials",
+              prompt:`Simplify $(${poly(f)})+(${poly(g)})$ by collecting like terms.`,
+              solution:`<p>Remove the brackets: $${poly(f)} ${signed(g)}$<br>`+
+                `Put like terms together: $${poly([f[0],0,0,0])} ${signed([g[0],0,0,0])} ${signed([f[1],0,0])} ${signed([g[1],0,0])} ${signed([f[2],0])} ${signed([g[2],0])} ${sgn(f[3])} ${sgn(g[3])}$<br>`+
+                `Collect them: $${poly(ans)}$</p>` };
+          } },
+        { id: "poly-e8", gen: (R) => {
+            const f=[R.int(2,5),R.intExcept(-5,5,0),R.intExcept(-6,6,0),R.intExcept(-7,7,0)], g=[R.int(1,4),R.intExcept(-5,5,0),R.intExcept(-6,6,0),R.intExcept(-7,7,0)];
+            const ans=add(f,g,-1);
+            if (ans.slice(0,2).every(c=>c===0)) ans[0]=0;
+            return { type:"short", answer:spell(ans), placeholder:"e.g. x^3 - 4x^2 + 2", source:"Subtracting polynomials",
+              prompt:`Simplify $(${poly(f)})-(${poly(g)})$ by collecting like terms.`,
+              solution:`<p>Take away every term in the second bracket, so every sign in it changes: $${poly(f)} ${signed(g.map(c=>-c))}$<br>`+
+                `Put like terms together: $${poly([f[0],0,0,0])} ${signed([-g[0],0,0,0])} ${signed([f[1],0,0])} ${signed([-g[1],0,0])} ${signed([f[2],0])} ${signed([-g[2],0])} ${sgn(f[3])} ${sgn(-g[3])}$<br>`+
+                `Collect them: $${poly(ans)}$</p>` };
+          } },
+        { id: "poly-e9", gen: (R) => {
+            const p=R.intExcept(-5,5,0), q=[1,R.intExcept(-5,5,0),R.intExcept(-6,6,0)], ans=mul([1,p],q);
+            return { type:"short", answer:spell(ans), placeholder:"e.g. x^3 - x^2 - 5x + 2", source:"Multiplying polynomials",
+              prompt:`Expand and simplify $(x ${sgn(p)})(${poly(q)})$.`,
+              solution:`<p>Take the first bracket one term at a time: $x(${poly(q)}) ${sgn(p)}(${poly(q)})$<br>`+
+                `Expand: $${poly(q.concat(0))} ${signed(q.map(c=>p*c))}$<br>`+
+                `Collect like terms: $${poly(ans)}$</p>` };
           } }
       ],
 
@@ -270,6 +444,46 @@
             return { type:"numeric", answer:ans, tol:0.001, placeholder:`value at x=${v}`, source:"Difference of squares",
               prompt:`Simplify $\\dfrac{x^2 - ${a*a}}{x - ${a}}$ and find its value when $x=${v}$.`,
               solution:`<p>$x^2-${a*a}=(x-${a})(x+${a})$, so the expression simplifies to $x+${a}$. At $x=${v}$: $${ans}.$</p>` };
+          } },
+        { id: "poly-m9", gen: (R) => {
+            const f=[R.int(1,4),R.intExcept(-5,5,0),R.intExcept(-6,6,0)], g=[R.int(1,3),R.intExcept(-4,4,0),R.intExcept(-5,5,0)], m=R.int(2,4), n=R.int(2,3);
+            if (m*f[0]===n*g[0]) f[0]+=1;
+            const ans=add(f.map(c=>m*c),g,-n);
+            return { type:"short", answer:spell(ans), placeholder:"e.g. 2x^2 - 7x + 1", source:"Combining polynomials",
+              prompt:`Given $f(x)=${poly(f)}$ and $g(x)=${poly(g)}$, find $${m}f(x)-${n}g(x)$, collecting like terms.`,
+              solution:`<p>Write it out in brackets: $${m}(${poly(f)})-${n}(${poly(g)})$<br>`+
+                `Multiply out: $${poly(f.map(c=>m*c))} ${signed(g.map(c=>-n*c))}$<br>`+
+                `Collect like terms: $${poly(ans)}$</p>` };
+          } },
+        { id: "poly-m10", gen: (R) => {
+            const r=R.intExcept(-4,4,0), q=[R.int(1,3),R.intExcept(-5,5,0),R.intExcept(-6,6,0)], f=mul([1,-r],q);
+            return { type:"short", answer:spell(q), placeholder:"e.g. 2x^2 - x + 3", source:"Long division",
+              prompt:`$${linFactor(r)}$ divides $${poly(f)}$ exactly. Use long division to find the quotient.`,
+              solution:`<p>Divide, multiply, subtract, bring down, and repeat:</p>${longDivision(f,[1,-r]).html}<p>The last line is $0$, so it divides exactly. The quotient is $${poly(q)}$.</p>` };
+          } },
+        { id: "poly-m11", gen: (R) => {
+            const r=R.intExcept(-4,4,0), q=[1,R.intExcept(-5,5,0),R.intExcept(-6,6,0)], rem=R.intExcept(-9,9,0), f=add(mul([1,-r],q),[rem]);
+            return { type:"short", answer:list({ a:q[1], b:q[2], r:rem }), placeholder:"e.g. a=2, b=-3, r=5", source:"Quotient and remainder",
+              prompt:`When $${poly(f)}$ is divided by $${linFactor(r)}$, the quotient is $x^2+ax+b$ and the remainder is $r$. Find $a$, $b$ and $r$. (Give as a=…, b=…, r=…)`,
+              solution:`<p>Divide, multiply, subtract, bring down, and repeat:</p>${longDivision(f,[1,-r]).html}<p>The quotient is $${poly(q)}$ and the remainder is $${rem}$.<br>So $a=${q[1]}$, $b=${q[2]}$ and $r=${rem}$.</p>` };
+          } },
+        { id: "poly-m12", gen: (R) => {
+            const a=R.intExcept(-6,6,0), b=R.intExcept(-6,6,[0,a,-a]);
+            return { type:"short", answer:typed(`(x ${sgn(b)})/(x ${sgn(-a)})`), placeholder:"e.g. (x + 3)/(x - 2)", source:"Simplifying a fraction",
+              prompt:`Simplify fully $\\dfrac{${poly([1,a+b,a*b])}}{${poly([1,0,-a*a])}}$. (Type the top and bottom in brackets, such as (x + 3)/(x - 2).)`,
+              solution:`<p>Factorise the top and the bottom: $\\dfrac{(x ${sgn(a)})(x ${sgn(b)})}{(x ${sgn(a)})(x ${sgn(-a)})}$<br>Cancel the $(x ${sgn(a)})$: $\\dfrac{x ${sgn(b)}}{x ${sgn(-a)}}$</p>` };
+          } },
+        { id: "poly-m13", gen: (R) => {
+            const a=R.int(2,7), k=R.int(2,4), m=R.int(2,5);
+            return { type:"short", answer:[...typed(`${m}(x - ${a})`), ...spell([m,-m*a])], placeholder:"e.g. 3(x - 5)", source:"Multiplying fractions",
+              prompt:`Simplify fully $\\dfrac{x^2-${a*a}}{${k}x}\\times\\dfrac{${k*m}x}{x+${a}}$.`,
+              solution:`<p>Factorise: $\\dfrac{(x-${a})(x+${a})}{${k}x}\\times\\dfrac{${k*m}x}{x+${a}}$<br>Cancel the $(x+${a})$ and the $${k}x$, which leaves $${m}$ on the top: $${m}(x-${a})$</p>` };
+          } },
+        { id: "poly-m14", gen: (R) => {
+            const p=R.intExcept(-5,5,0), q=R.intExcept(-5,5,[0,p]), b=R.int(2,5), a=b+R.int(1,4), A=a-b, B=a*q-b*p;
+            return { type:"short", answer:list({ A:A, B:B }), placeholder:"e.g. A=1, B=8", source:"A single fraction",
+              prompt:`$\\dfrac{${a}}{x ${sgn(p)}}-\\dfrac{${b}}{x ${sgn(q)}}=\\dfrac{Ax+B}{(x ${sgn(p)})(x ${sgn(q)})}$. Find $A$ and $B$. (Give as A=…, B=…)`,
+              solution:`<p>Over the common denominator, the top is $${a}(x ${sgn(q)})-${b}(x ${sgn(p)})$<br>Expand: $${poly([a,a*q])} ${signed([-b,-b*p])}$<br>Collect: $${poly([A,B])}$<br>So $A=${A}$ and $B=${B}$.</p>` };
           } }
       ],
 
@@ -336,6 +550,36 @@
             return { type:"numeric", answer:ans, tol:0.001, placeholder:"the remainder", source:"Quartic remainder",
               prompt:`Find the remainder when the quartic $f(x)=${poly(coeffs)}$ is divided by $${linFactor(r)}$.`,
               solution:`<p>Remainder $=f(${r})=${ans}$ (substitute $x=${r}$ into every term).</p>` };
+          } },
+        { id: "poly-h6", gen: (R) => {
+            const p=[1,R.intExcept(-4,4,0),R.intExcept(-5,5,0)], q=[1,R.intExcept(-4,4,0),R.intExcept(-5,5,0)], ans=mul(p,q), x2=c=>c===1?"":c===-1?"-":c;
+            return { type:"short", answer:spell(ans), placeholder:"e.g. x^4 + 2x^3 - x + 6", source:"Multiplying two quadratics",
+              prompt:`Expand and simplify $(${poly(p)})(${poly(q)})$.`,
+              solution:`<p>Take the first bracket one term at a time.<br>First row: $x^2(${poly(q)})=${poly(q.concat(0,0))}$<br>`+
+                `Second row: $${x2(p[1])}x(${poly(q)})=${poly(q.map(c=>p[1]*c).concat(0))}$<br>`+
+                `Third row: $${p[2]}(${poly(q)})=${poly(q.map(c=>p[2]*c))}$<br>`+
+                `Add the three rows, like terms together: $${poly(ans)}$</p>` };
+          } },
+        { id: "poly-h7", gen: (R) => {
+            const d=[1,R.intExcept(-3,3,0),R.intExcept(-4,4,0)], q=[1,R.intExcept(-4,4,0),R.intExcept(-5,5,0)], rem=[R.intExcept(-6,6,0),R.intExcept(-8,8,0)], f=add(mul(d,q),rem);
+            return { type:"short", answer:list({ a:q[1], b:q[2], c:rem[0], d:rem[1] }), placeholder:"e.g. a=1, b=-2, c=3, d=4", source:"Dividing by a quadratic",
+              prompt:`When $${poly(f)}$ is divided by $${poly(d)}$, the quotient is $x^2+ax+b$ and the remainder is $cx+d$. Find $a$, $b$, $c$ and $d$. (Give as a=…, b=…, c=…, d=…)`,
+              solution:`<p>Divide, multiply, subtract, bring down, and repeat:</p>${longDivision(f,d).html}<p>The quotient is $${poly(q)}$ and the remainder is $${poly(rem)}$.<br>So $a=${q[1]}$, $b=${q[2]}$, $c=${rem[0]}$ and $d=${rem[1]}$.</p>` };
+          } },
+        { id: "poly-h8", gen: (R) => {
+            const a=R.intExcept(-6,6,0), b=R.intExcept(-6,6,[0,a,-a]);
+            return { type:"short", answer:typed(`(x ${sgn(a)})/(x ${sgn(b)})`), placeholder:"e.g. (x + 3)/(x + 2)", source:"Dividing fractions",
+              prompt:`Simplify fully $\\dfrac{x^2-${a*a}}{x^2 ${signed([b,0])}}\\div\\dfrac{x ${sgn(-a)}}{x}$. (Type the top and bottom in brackets, such as (x + 3)/(x + 2).)`,
+              solution:`<p>Turn the second fraction upside down, and multiply: $\\dfrac{x^2-${a*a}}{x^2 ${signed([b,0])}}\\times\\dfrac{x}{x ${sgn(-a)}}$<br>`+
+                `Factorise: $\\dfrac{(x ${sgn(-a)})(x ${sgn(a)})}{x(x ${sgn(b)})}\\times\\dfrac{x}{x ${sgn(-a)}}$<br>Cancel the $(x ${sgn(-a)})$ and the $x$: $\\dfrac{x ${sgn(a)}}{x ${sgn(b)}}$</p>` };
+          } },
+        { id: "poly-h9", gen: (R) => {
+            const p=R.intExcept(-4,5,0), q=R.intExcept(Math.max(-5,1-p),6,[0]), k=R.int(2,5), m=k*(p+q), bot=poly([1,q-p,-p*q]), both=`(x ${sgn(-p)})(x ${sgn(q)})`;
+            return { type:"short", answer:typed(`${k}/(x ${sgn(q)})`), placeholder:"e.g. 2/(x + 3)", source:"A single fraction that simplifies",
+              prompt:`Simplify fully $\\dfrac{${k}}{x ${sgn(-p)}}-\\dfrac{${m}}{${bot}}$. (Type the bottom in brackets, such as 2/(x + 3).)`,
+              solution:`<p>Factorise the second denominator: $${bot}=${both}$<br>`+
+                `Write one fraction: $\\dfrac{${k}(x ${sgn(q)})-${m}}{${both}}$<br>Expand the top: $\\dfrac{${poly([k,k*q])}-${m}}{${both}}$<br>`+
+                `Collect, then factorise it: $\\dfrac{${poly([k,-k*p])}}{${both}}=\\dfrac{${k}(x ${sgn(-p)})}{${both}}$<br>Cancel the $(x ${sgn(-p)})$: $\\dfrac{${k}}{x ${sgn(q)}}$</p>` };
           } }
       ],
 
@@ -390,6 +634,15 @@
             return { type:"numeric", answer:A, tol:0.001, placeholder:"coefficient of x in remainder", source:"Remainder by (x²−1)",
               prompt:`When $f(x)=${poly(coeffs)}$ is divided by $(x^2-1)$ the remainder has the form $Ax+B$. Find $A$.`,
               solution:`<p>Remainder is linear: use $f(1)=A+B=${f1}$ and $f(-1)=-A+B=${fm1}$. Subtracting: $2A=${f1-fm1} \\Rightarrow A=${A}.$</p>` };
+          } },
+        { id: "poly-x5", gen: (R) => {
+            // x^3 + kx + m = (x^2 + px + q)(x - p), since there is no x^2 term
+            const p=R.intExcept(-4,4,0), q=R.intExcept(-6,6,[0,p*p]), k=q-p*p, m=-p*q, d=[1,p,q];
+            return { type:"short", answer:list({ k:k, m:m }), placeholder:"e.g. k=-3, m=2", source:"Exact division",
+              prompt:`$x^3+kx+m$ is exactly divisible by $${poly(d)}$. Find $k$ and $m$. (Give as k=…, m=…)`,
+              solution:`<p>The quotient starts with $x$. Call it $x+c$, so $x^3+kx+m=(${poly(d)})(x+c)$<br>`+
+                `There is no $x^2$ term, so $c ${sgn(p)}=0$, and $c=${-p}$<br>`+
+                `Multiply out: $(${poly(d)})(x ${sgn(-p)})=${poly([1,0,k,m])}$<br>Compare: $k=${k}$ and $m=${m}$.</p>` };
           } }
       ]
     },
@@ -447,6 +700,18 @@
           return { type:"short", answer:[expr, expr.replace(/\s+/g,"")], placeholder:"product of factors", source:"Cambridge 0606-style · factorise",
             prompt:`Factorise the cubic $${poly(coeffs)}$ completely.`,
             solution:`<p>Test small values for a root, divide, and factorise the quadratic quotient: $${expr}.$</p>` };
+        } },
+      { id: "poly-pp7", gen: (R) => {
+          const d=[1,R.intExcept(-4,4,0),R.intExcept(-5,5,0)], q=[R.int(2,4),R.intExcept(-5,5,0)], rem=[R.intExcept(-6,6,0),R.intExcept(-9,9,0)], f=add(mul(d,q),rem);
+          return { type:"short", answer:list({ a:q[0], b:q[1], c:rem[0], d:rem[1] }), placeholder:"a=…, b=…, c=…, d=…", source:"CSEC-style · Division",
+            prompt:`Given that $${poly(f)}=(${poly(d)})(ax+b)+cx+d$ for every value of $x$, use long division to find $a$, $b$, $c$ and $d$. (Give as a=…, b=…, c=…, d=…)`,
+            solution:`<p>Divide the cubic by the quadratic:</p>${longDivision(f,d).html}<p>The quotient is $${poly(q)}$ and the remainder is $${poly(rem)}$.<br>So $a=${q[0]}$, $b=${q[1]}$, $c=${rem[0]}$ and $d=${rem[1]}$.</p>` };
+        } },
+      { id: "poly-pp8", gen: (R) => {
+          const p=R.intExcept(-5,5,0), q=R.intExcept(-5,5,[0,p]), b=R.int(2,6), A=q-b, B=-b*p;
+          return { type:"short", answer:list({ A:A, B:B }), placeholder:"A=…, B=…", source:"CSEC-style · A single fraction",
+            prompt:`Express $\\dfrac{x}{x ${sgn(p)}}-\\dfrac{${b}}{x ${sgn(q)}}$ as a single fraction, $\\dfrac{x^2+Ax+B}{(x ${sgn(p)})(x ${sgn(q)})}$. Find $A$ and $B$. (Give as A=…, B=…)`,
+            solution:`<p>Over the common denominator, the top is $x(x ${sgn(q)})-${b}(x ${sgn(p)})$<br>Expand: $${poly([1,q,0])} ${signed([-b,-b*p])}$<br>Collect: $${poly([1,A,B])}$<br>So $A=${A}$ and $B=${B}$.</p>` };
         } }
     ]
   };
