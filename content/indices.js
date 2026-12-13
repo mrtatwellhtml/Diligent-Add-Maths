@@ -147,7 +147,7 @@
         { id: "i-m6", gen: (R) => {
             // a^x = 1 -> x = 0 (mcq)
             const a=R.int(2,9);
-            const { options, answer } = R.mc("0", ["1", `${a}`, "undefined"]);
+            const { options, answer } = R.mc("0", ["1", `${a}`, "no solution"]);
             return { type:"mcq", options, answer, source:"Zero index",
               prompt:`Solve $${a}^{x}=1$.`,
               solution:`<p>Any non-zero number to the power $0$ is $1$, so $x=0.$</p>` };
@@ -230,7 +230,7 @@
     pastpaper: [
       { id: "i-pp1", gen: (R) => {
           const base=R.choice([[8,3],[27,3],[16,4],[32,5],[64,6]]); const [b,e]=base;
-          const root=Math.round(Math.pow(b,1/e)); const m=R.int(2,4); const ans=Math.pow(root,m);
+          const root=Math.round(Math.pow(b,1/e)); const m=R.intExcept(2,4,e); const ans=Math.pow(root,m);
           return { type:"numeric", answer:ans, tol:0.001, source:"CSEC-style · evaluate", placeholder:"value",
             prompt:`Without a calculator, evaluate $${b}^{${m}/${e}}$.`,
             solution:`<p>$${b}^{1/${e}}=${root}$, so $${b}^{${m}/${e}}=${root}^{${m}}=${ans}.$</p>` };

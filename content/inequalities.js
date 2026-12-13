@@ -171,7 +171,7 @@
             solution:`<p>Critical values $${lo},${hi}$ ($x=${q}$ excluded); positive outside: $x<${lo}$ or $x>${hi}.$</p>` };
         } },
       { id: "in-pp3", gen: (R) => {
-          const p=R.intExcept(-5,2,0), q=R.intExcept(-2,5,[p]); const lo=Math.min(p,q), hi=Math.max(p,q);
+          const p=R.intExcept(-5,2,0), q=R.intExcept(-2,5,[p,0,-p]); const lo=Math.min(p,q), hi=Math.max(p,q);
           const b=-(p+q), c=p*q;
           return { type:"short", answer:[`x<=${lo} or x>=${hi}`, `x≤${lo} or x≥${hi}`], source:"Cambridge 0606-style · quadratic ≥", placeholder:"solution set",
             prompt:`Solve $x^2 ${sgn(b)}x ${sgn(c)}\\ge 0$.`,

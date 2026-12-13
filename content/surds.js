@@ -106,7 +106,7 @@
           } },
         { id: "s-e5", gen: (R) => {
             const c=R.int(2,6), b=R.choice([2,3,5]); const N=c*c*b;
-            return { type:"numeric", answer:c*b, tol:0.001, placeholder:"value", source:"Rationalise",
+            return { type:"numeric", answer:N/b, tol:0.001, placeholder:"value", source:"Rationalise",
               prompt:`Rationalise $\\dfrac{${N}}{\\sqrt{${b}}}$. Write it as $k\\sqrt{${b}}$; what is $k$?`,
               solution:`<p>$\\dfrac{${N}}{\\sqrt{${b}}}=\\dfrac{${N}\\sqrt{${b}}}{${b}}=${N/b}\\sqrt{${b}}.$ So $k=${N/b}.$</p>` };
           } },
@@ -131,7 +131,7 @@
             const prod=p*q; const {a,b}=simplifySurd(prod); const coeff=m*n*a;
             return { type:"numeric", answer:coeff, tol:0.001, placeholder:"coefficient", source:"Multiply & simplify",
               prompt:`Simplify $${m}\\sqrt{${p}}\\times${n}\\sqrt{${q}}$ to the form $c\\sqrt{${b}}$. Find $c$.`,
-              solution:`<p>$=${m*n}\\sqrt{${prod}}=${m*n}\\times${a}\\sqrt{${b}}=${coeff}\\sqrt{${b}}.$</p>` };
+              solution:`<p>Multiply the numbers, and multiply the roots:</p><p>$${m}\\sqrt{${p}}\\times${n}\\sqrt{${q}}=${m*n}\\sqrt{${prod}}${a>1?`=${m*n}\\times${a}\\sqrt{${b}}=${coeff}\\sqrt{${b}}`:""}.$</p><p>So $c=${coeff}.$</p>` };
           } },
         { id: "s-m3", gen: (R) => {
             const b=R.choice([2,3,5]); const m=R.int(2,6);
@@ -207,7 +207,7 @@
       extension: [
         { id: "s-x1", gen: (R) => {
             // (a+b√c)/(d+e√c) rationalise, ask rational-part of numerator before dividing
-            const a=R.int(2,4), b=1, d=R.int(2,4), e=1, c=R.choice([2,3,5]);
+            const a=R.int(2,4), b=1, d=R.intExcept(2,4,a), e=1, c=R.choice([2,3,5]);
             // multiply by (d - e√c): num = (a+b√c)(d-e√c) = ad - ae√c + bd√c - be c
             const ratNum=a*d - b*e*c; const den=d*d-e*e*c;
             return { type:"numeric", answer:ratNum, tol:0.001, placeholder:"rational part of numerator", source:"Rationalise (full)",

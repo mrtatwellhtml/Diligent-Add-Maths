@@ -86,7 +86,7 @@
           } },
         { id: "l-e3", gen: (R) => {
             const a=R.choice([2,3,5]), c=R.int(2,5); const b=Math.pow(a,c);
-            return { type:"numeric", answer:c, tol:0.001, placeholder:"value of x", source:"Log → index",
+            return { type:"numeric", answer:b, tol:0.001, placeholder:"value of x", source:"Log → index",
               prompt:`Solve $\\log_{${a}} x=${c}$.`,
               solution:`<p>$x=${a}^{${c}}=${b}.$</p>` };
           } },

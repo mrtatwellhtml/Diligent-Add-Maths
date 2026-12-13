@@ -21,6 +21,22 @@
       `</svg>`;
   }
 
+  // y = 2 sin x + 1 with its middle line, amplitude and period marked, for the notes.
+  function waveParts() {
+    const X=d=>34+d/360*256, Y=y=>92-y*22; let path="";
+    for(let d=0; d<=360; d+=6) path+=`${d?"L":"M"}${X(d).toFixed(1)} ${Y(2*Math.sin(d*Math.PI/180)+1).toFixed(1)} `;
+    const t=(x,y,s,a,c)=>`<text x="${x}" y="${y}" font-size="12" fill="${c||"#0f2a4a"}" text-anchor="${a||"middle"}">${s}</text>`;
+    return `<svg viewBox="0 0 300 176" role="img" aria-label="graph of y = 2 sin x + 1, middle line y = 1, greatest value 3, least value minus 1" style="max-width:300px">`+
+      `<line x1="34" y1="12" x2="34" y2="126" stroke="#0f2a4a" stroke-width="1.2"/><line x1="34" y1="${Y(0)}" x2="294" y2="${Y(0)}" stroke="#0f2a4a" stroke-width="1.2"/>`+
+      `<line x1="34" y1="${Y(1)}" x2="290" y2="${Y(1)}" stroke="#be123c" stroke-width="1.2" stroke-dasharray="5 4"/>`+
+      `<path d="${path}" fill="none" stroke="#0f2a4a" stroke-width="2.2"/>`+
+      `<line x1="${X(90)}" y1="${Y(1)}" x2="${X(90)}" y2="${Y(3)}" stroke="#be123c" stroke-width="1.6"/>`+
+      t(X(90)+6,Y(2)+9,"a = 2","start","#be123c")+t(292,Y(1)-6,"y = c = 1","end","#be123c")+
+      t(28,Y(3)+4,"3","end")+t(28,Y(1)+4,"1","end")+t(28,Y(-1)+4,"−1","end")+
+      `<line x1="34" y1="142" x2="290" y2="142" stroke="#0f2a4a" stroke-width="1.2"/><line x1="34" y1="137" x2="34" y2="147" stroke="#0f2a4a"/><line x1="290" y1="137" x2="290" y2="147" stroke="#0f2a4a"/>`+
+      t(162,160,"one period: 360°")+`</svg>`;
+  }
+
   // Plot y = a·fn(kx) over 0..360°, labelled, so amplitude/period can be read off.
   function trigGraph(a, k, fn) {
     const f = fn==="sin" ? Math.sin : Math.cos;
@@ -53,6 +69,8 @@
       "Wrong quadrant/sign — use CAST (e.g. $\\cos$ is positive in Q1 and Q4).",
       "Amplitude is the coefficient $a$; period is $\\dfrac{360^\\circ}{k}$.",
       "Identity slip: $\\cos2\\theta=1-2\\sin^2\\theta$, not $1-\\sin^2\\theta$.",
+      "Proving an identity by working on both sides at once. Start from one side only, and change it until it is the other.",
+      "Giving degrees when the range is in radians. If the question says $0\\le\\theta\\le2\\pi$, the answers are in radians."
     ],
 
     overview:
@@ -79,7 +97,7 @@
       { heading: "4. Double-angle formulae",
         html:
           "<div class='formula'>$\\sin2\\theta=2\\sin\\theta\\cos\\theta$</div>" +
-          "<div class='formula'>$\\cos2\\theta=\\cos^2\\theta-\\sin^2\\theta=1-2\\sin^2\\theta=2\\cos^2\\theta-1$</div>" +
+          "<div class='formula'>$\\cos2\\theta=\\cos^2\\theta-\\sin^2\\theta,\\qquad \\cos2\\theta=1-2\\sin^2\\theta,\\qquad \\cos2\\theta=2\\cos^2\\theta-1$</div>" +
           "<div class='formula'>$\\tan2\\theta=\\dfrac{2\\tan\\theta}{1-\\tan^2\\theta}$</div>" },
       { heading: "5. Solving trigonometric equations",
         html:
@@ -87,7 +105,34 @@
           "<ul><li>$\\sin\\theta=k$: solutions at $\\alpha$ and $180^\\circ-\\alpha.$</li>" +
           "<li>$\\cos\\theta=k$: solutions at $\\alpha$ and $360^\\circ-\\alpha.$</li>" +
           "<li>$\\tan\\theta=k$: solutions at $\\alpha$ and $180^\\circ+\\alpha.$</li></ul>" +
-          "<p>For equations with $\\sin^2$, use $\\sin^2\\theta+\\cos^2\\theta=1$ to make it a quadratic in one ratio.</p>" }
+          "<p>For equations with $\\sin^2$, use $\\sin^2\\theta+\\cos^2\\theta=1$ to make it a quadratic in one ratio.</p>" },
+      { heading: "6. Angles of any size",
+        html:
+          "<p>Measure the angle anticlockwise from the positive $x$-axis. Its <strong>basic angle</strong> is the acute angle it makes with the $x$-axis, and the quadrant gives the sign:</p>" +
+          "<table><tr><th>Quadrant</th><th>Angles</th><th>Positive</th></tr>" +
+          "<tr><td>1</td><td>0° to 90°</td><td>all</td></tr><tr><td>2</td><td>90° to 180°</td><td>sin</td></tr>" +
+          "<tr><td>3</td><td>180° to 270°</td><td>tan</td></tr><tr><td>4</td><td>270° to 360°</td><td>cos</td></tr></table>" +
+          "<p>For example, $210^\\circ$ is in quadrant 3 with basic angle $30^\\circ$, so $\\sin210^\\circ=-\\sin30^\\circ=-\\tfrac12.$</p>" },
+      { heading: "7. Graphs of sine, cosine and tangent",
+        html:
+          "<p>For $y=a\\sin kx+c$ and $y=a\\cos kx+c$:</p>" +
+          "<ul><li>$a$ is the <strong>amplitude</strong>: how far the curve goes above and below its middle line.</li>" +
+          "<li>$k$ is how many full waves fit in $360^\\circ$, so the <strong>period</strong> is $\\dfrac{360^\\circ}{k}=\\dfrac{2\\pi}{k}.$</li>" +
+          "<li>$c$ moves the middle line up to $y=c$. The greatest value is $c+a$ and the least is $c-a$ (for $a>0$).</li></ul>" +
+          "<p>This is $y=2\\sin x+1$:</p>" + waveParts() +
+          "<p>$y=\\tan x$ has no greatest or least value, repeats every $180^\\circ$, and has asymptotes at $90^\\circ$ and $270^\\circ.$</p>" },
+      { heading: "8. Proving an identity",
+        html:
+          "<ol><li>Choose the more complicated side and write it down.</li>" +
+          "<li>Change $\\tan$ into $\\dfrac{\\sin}{\\cos}$, put fractions over one denominator, and expand any $2\\theta$.</li>" +
+          "<li>Look for $\\sin^2\\theta+\\cos^2\\theta$, or for $1-\\cos^2\\theta$, which is $\\sin^2\\theta.$</li>" +
+          "<li>Cancel, and finish by writing the other side.</li></ol>" +
+          "<p>Give a reason at each line. Never move terms across the identity as if it were an equation: that assumes what you are trying to prove.</p>" },
+      { heading: "9. Answers in radians",
+        html:
+          "<p>When the range is $0\\le\\theta\\le2\\pi$, use the same rules with $180^\\circ=\\pi$:</p>" +
+          "<ul><li>$\\sin\\theta=k$: $\\alpha$ and $\\pi-\\alpha.$</li><li>$\\cos\\theta=k$: $\\alpha$ and $2\\pi-\\alpha.$</li><li>$\\tan\\theta=k$: $\\alpha$ and $\\pi+\\alpha.$</li></ul>" +
+          "<p>Put your calculator in radian mode, or use the exact values: $\\tfrac{\\pi}{6},\\tfrac{\\pi}{4},\\tfrac{\\pi}{3}.$</p>" }
     ],
 
     examples: [
@@ -107,7 +152,20 @@
       { tag: "Solve an equation",
         problem: "<p>Solve $\\sin\\theta=\\tfrac12$ for $0^\\circ\\le\\theta\\le360^\\circ$.</p>",
         steps: ["Basic angle $30^\\circ$. Sine is positive in Q1 and Q2.",
-          "$\\theta=30^\\circ$ and $180^\\circ-30^\\circ=150^\\circ.$"] }
+          "$\\theta=30^\\circ$ and $180^\\circ-30^\\circ=150^\\circ.$"] },
+      { tag: "Prove an identity",
+        problem: "<p>Prove that $\\dfrac{1-\\cos2\\theta}{\\sin2\\theta}\\equiv\\tan\\theta.$</p>",
+        steps: ["Start from the left side, and use $\\cos2\\theta=1-2\\sin^2\\theta$ on the top: $1-(1-2\\sin^2\\theta)=2\\sin^2\\theta.$",
+          "Use $\\sin2\\theta=2\\sin\\theta\\cos\\theta$ on the bottom: $\\dfrac{2\\sin^2\\theta}{2\\sin\\theta\\cos\\theta}.$",
+          "Cancel $2\\sin\\theta$: $\\dfrac{\\sin\\theta}{\\cos\\theta}.$",
+          "That is $\\tan\\theta$, the right side. <strong>Proved.</strong>"] },
+      { tag: "Solve in radians with an identity",
+        problem: "<p>Solve $2\\cos^2\\theta+3\\sin\\theta=3$ for $0\\le\\theta\\le2\\pi.$</p>",
+        steps: ["Make it all sine, using $\\cos^2\\theta=1-\\sin^2\\theta$: $2(1-\\sin^2\\theta)+3\\sin\\theta=3.$",
+          "Expand and collect on one side: $2\\sin^2\\theta-3\\sin\\theta+1=0.$",
+          "Factorise: $(2\\sin\\theta-1)(\\sin\\theta-1)=0.$",
+          "$\\sin\\theta=\\tfrac12$ gives $\\theta=\\dfrac{\\pi}{6}$ and $\\pi-\\dfrac{\\pi}{6}=\\dfrac{5\\pi}{6}.$",
+          "$\\sin\\theta=1$ gives $\\theta=\\dfrac{\\pi}{2}.$"] }
     ],
 
     practice: {
@@ -190,6 +248,51 @@
             return { type:"numeric", answer:R.round(val,4), tol:0.02, placeholder:"value (3 d.p.)", source:"All quadrants (CAST)",
               prompt:`Evaluate $${fn[0]} ${ang}^\\circ$ (to 3 d.p.).`,
               solution:`<p>$${ang}^\\circ$ lies in quadrant ${quad}; using the related acute angle $${base}^\\circ$, $${fn[0]} ${ang}^\\circ=${R.fmt(R.round(val,4),4)}.$</p>` };
+          } },
+        { id: "tr-m8", gen: (R) => {
+            const [f,k,a,b,basic,rule]=R.choice([
+              ["\\sin","\\tfrac12",[1,6],[5,6],"\\dfrac{\\pi}{6}","\\pi-\\dfrac{\\pi}{6}"],
+              ["\\sin","\\tfrac{\\sqrt3}{2}",[1,3],[2,3],"\\dfrac{\\pi}{3}","\\pi-\\dfrac{\\pi}{3}"],
+              ["\\sin","\\tfrac{1}{\\sqrt2}",[1,4],[3,4],"\\dfrac{\\pi}{4}","\\pi-\\dfrac{\\pi}{4}"],
+              ["\\cos","\\tfrac12",[1,3],[5,3],"\\dfrac{\\pi}{3}","2\\pi-\\dfrac{\\pi}{3}"],
+              ["\\cos","\\tfrac{\\sqrt3}{2}",[1,6],[11,6],"\\dfrac{\\pi}{6}","2\\pi-\\dfrac{\\pi}{6}"],
+              ["\\tan","1",[1,4],[5,4],"\\dfrac{\\pi}{4}","\\pi+\\dfrac{\\pi}{4}"],
+              ["\\tan","\\sqrt3",[1,3],[4,3],"\\dfrac{\\pi}{3}","\\pi+\\dfrac{\\pi}{3}"]]);
+            return { type:"numeric", answer:R.round(b[0]*Math.PI/b[1],5), tol:0.006, placeholder:"larger θ, e.g. 5pi/6", source:"Solve in radians",
+              prompt:`Solve $${f}\\theta=${k}$ for $0\\le\\theta\\le2\\pi$. There are two solutions: write both on paper, and type the <strong>larger</strong> one, in radians. (You can type pi for $\\pi$.)`,
+              solution:`<p>The basic angle is $${basic}.$</p><p>The second answer is $${rule}=\\dfrac{${b[0]}\\pi}{${b[1]}}.$</p><p>So $\\theta=\\dfrac{${a[0]===1?"":a[0]}\\pi}{${a[1]}}$ or $\\dfrac{${b[0]}\\pi}{${b[1]}}.$</p><p>The larger is $\\dfrac{${b[0]}\\pi}{${b[1]}}.$</p>`,
+              hints:["Which special angle gives this value?", f==="\\sin"?"Sine is also positive in quadrant 2.":f==="\\cos"?"Cosine is also positive in quadrant 4.":"Tangent is also positive in quadrant 3."] };
+          } },
+        { id: "tr-m9", gen: (R) => {
+            const [s1,c1,h1]=R.choice([[3,4,5],[4,3,5]]), [s2,c2,h2]=R.choice([[5,12,13],[12,5,13],[8,15,17]]);
+            const plus=R.int(0,1)===1, sin=R.int(0,1)===1; const H=h1*h2;
+            const top = sin ? s1*c2+(plus?1:-1)*c1*s2 : c1*c2-(plus?1:-1)*s1*s2;
+            const sg=plus?"+":"-", op=sin?sg:(plus?"-":"+");
+            const F=(n,d)=>`\\tfrac{${n}}{${d}}`;
+            const t = sin ? `${F(s1,h1)}\\times${F(c2,h2)}${op}${F(c1,h1)}\\times${F(s2,h2)}` : `${F(c1,h1)}\\times${F(c2,h2)}${op}${F(s1,h1)}\\times${F(s2,h2)}`;
+            const name=sin?"\\sin":"\\cos";
+            return { type:"numeric", answer:R.round(top/H,5), tol:0.002, placeholder:"a fraction or decimal", source:"Compound angle",
+              prompt:`$A$ and $B$ are acute angles with $\\sin A=\\dfrac{${s1}}{${h1}}$ and $\\sin B=\\dfrac{${s2}}{${h2}}$. Find the exact value of $${name}(A${sg}B).$`,
+              solution:`<p>From the right-angled triangles, $\\cos A=\\dfrac{${c1}}{${h1}}$ and $\\cos B=\\dfrac{${c2}}{${h2}}.$</p><p>$${name}(A${sg}B)=${sin?`\\sin A\\cos B${op}\\cos A\\sin B`:`\\cos A\\cos B${op}\\sin A\\sin B`}.$</p><p>$=${t}=\\dfrac{${top}}{${H}}.$</p>`,
+              hints:["Find $\\cos A$ and $\\cos B$ first, with Pythagoras.", "Write out the compound-angle formula before you put numbers in."] };
+          } },
+        { id: "tr-m10", gen: (R) => {
+            const [n,v,sp,ex]=R.choice([
+              ["\\sin75^\\circ",(Math.sqrt(6)+Math.sqrt(2))/4,"\\sin(45^\\circ+30^\\circ)","\\dfrac{\\sqrt6+\\sqrt2}{4}"],
+              ["\\sin15^\\circ",(Math.sqrt(6)-Math.sqrt(2))/4,"\\sin(45^\\circ-30^\\circ)","\\dfrac{\\sqrt6-\\sqrt2}{4}"],
+              ["\\cos75^\\circ",(Math.sqrt(6)-Math.sqrt(2))/4,"\\cos(45^\\circ+30^\\circ)","\\dfrac{\\sqrt6-\\sqrt2}{4}"],
+              ["\\cos15^\\circ",(Math.sqrt(6)+Math.sqrt(2))/4,"\\cos(45^\\circ-30^\\circ)","\\dfrac{\\sqrt6+\\sqrt2}{4}"]]);
+            const { options, answer } = R.mc(`$${ex}$`, ["$\\dfrac{\\sqrt6+\\sqrt2}{4}$","$\\dfrac{\\sqrt6-\\sqrt2}{4}$","$\\dfrac{\\sqrt3+1}{4}$","$\\dfrac{\\sqrt3+\\sqrt2}{2}$"].filter(x=>x!==`$${ex}$`));
+            return { type:"mcq", options, answer, source:"Exact value by compound angle",
+              prompt:`Without a calculator, find the exact value of $${n}.$`,
+              solution:`<p>Split it into special angles: $${n}=${sp}.$</p><p>Expand with the compound-angle formula, using $\\sin45^\\circ=\\cos45^\\circ=\\tfrac{\\sqrt2}{2}$, $\\cos30^\\circ=\\tfrac{\\sqrt3}{2}$ and $\\sin30^\\circ=\\tfrac12.$</p><p>The two parts are $\\tfrac{\\sqrt6}{4}$ and $\\tfrac{\\sqrt2}{4}$, so $${n}=${ex}.$</p>` };
+          } },
+        { id: "tr-m11", gen: (R) => {
+            const a=R.int(2,5), c=R.int(1,4), f=R.choice(["\\sin","\\cos"]), k=R.int(1,2), top=R.int(0,1)===1;
+            return { type:"numeric", answer:top?c+a:c-a, tol:0.001, placeholder:top?"greatest value":"least value", source:"Greatest and least values",
+              prompt:`Find the ${top?"greatest":"least"} value of $y=${a}${f} ${k===1?"":k}x+${c}.$`,
+              solution:`<p>$${f} ${k===1?"":k}x$ goes from $-1$ to $1$, so $${a}${f} ${k===1?"":k}x$ goes from $-${a}$ to $${a}.$</p><p>Adding $${c}$, the ${top?"greatest":"least"} value is $${top?"":"-"}${a}+${c}=${top?c+a:c-a}.$</p>`,
+              hints:["Sine and cosine are never more than $1$ or less than $-1.$"] };
           } }
       ],
       hard: [
@@ -240,6 +343,30 @@
             return { type:"numeric", answer:per, tol:0.001, placeholder:"period in degrees", source:"Read the graph",
               prompt:`${trigGraph(a,k,fn)}<br>The graph shows $y=${a}\\${fn} ${k}x$. Read off the period (in degrees) — the width of one complete cycle.`,
               solution:`<p>One full cycle spans $\\dfrac{360^\\circ}{${k}}=${per}^\\circ.$</p>` };
+          } },
+        { id: "tr-h8", gen: (R) => {
+            const [claim,line,right,wrong,why]=R.choice([
+              ["\\tan\\theta+\\dfrac{1}{\\tan\\theta}\\equiv\\dfrac{1}{\\sin\\theta\\cos\\theta}","\\dfrac{\\sin\\theta}{\\cos\\theta}+\\dfrac{\\cos\\theta}{\\sin\\theta}","\\dfrac{\\sin^2\\theta+\\cos^2\\theta}{\\sin\\theta\\cos\\theta}",["\\dfrac{\\sin\\theta+\\cos\\theta}{\\sin\\theta\\cos\\theta}","\\dfrac{1}{\\sin\\theta+\\cos\\theta}","\\dfrac{2\\sin\\theta\\cos\\theta}{\\sin\\theta\\cos\\theta}"],"Put both fractions over $\\sin\\theta\\cos\\theta$. The top is then $\\sin^2\\theta+\\cos^2\\theta=1$, which finishes the proof."],
+              ["\\dfrac{\\sin^2\\theta}{1-\\cos\\theta}\\equiv1+\\cos\\theta","\\dfrac{1-\\cos^2\\theta}{1-\\cos\\theta}","\\dfrac{(1-\\cos\\theta)(1+\\cos\\theta)}{1-\\cos\\theta}",["\\dfrac{(1-\\cos\\theta)^2}{1-\\cos\\theta}","1-\\cos\\theta","\\dfrac{1-\\cos\\theta}{1+\\cos\\theta}"],"The top is a difference of two squares. Cancel $(1-\\cos\\theta)$ and $1+\\cos\\theta$ is left."],
+              ["(\\sin\\theta+\\cos\\theta)^2\\equiv1+\\sin2\\theta","\\sin^2\\theta+2\\sin\\theta\\cos\\theta+\\cos^2\\theta","1+2\\sin\\theta\\cos\\theta",["2+\\sin\\theta\\cos\\theta","1+\\sin\\theta\\cos\\theta","\\sin^2\\theta\\cos^2\\theta+1"],"Use $\\sin^2\\theta+\\cos^2\\theta=1$. Then $2\\sin\\theta\\cos\\theta$ is $\\sin2\\theta.$"],
+              ["\\cos^4\\theta-\\sin^4\\theta\\equiv\\cos2\\theta","(\\cos^2\\theta-\\sin^2\\theta)(\\cos^2\\theta+\\sin^2\\theta)","(\\cos^2\\theta-\\sin^2\\theta)\\times1",["(\\cos^2\\theta-\\sin^2\\theta)\\times0","(\\cos^2\\theta-\\sin^2\\theta)^2","(\\cos\\theta-\\sin\\theta)^4"],"The second bracket is $1$. What is left is $\\cos2\\theta.$"]]);
+            const { options, answer } = R.mc(`$${right}$`, wrong.map(x=>`$${x}$`));
+            return { type:"mcq", options, answer, source:"Prove an identity: the next line",
+              prompt:`<p>A student is proving that $${claim}.$</p><p>The left side has become</p><p>$${line}.$</p><p>Which line comes next?</p>`,
+              solution:`<p>The next line is $${right}.$</p><p>${why}</p>` };
+          } },
+        { id: "tr-h9", gen: (R) => {
+            const [eq,fac,vals,sols,sn]=R.choice([
+              ["2\\sin^2\\theta-\\sin\\theta-1=0","(2\\sin\\theta+1)(\\sin\\theta-1)=0","\\sin\\theta=-\\tfrac12$ or $\\sin\\theta=1",[[1,2],[7,6],[11,6]]],
+              ["2\\sin^2\\theta+\\sin\\theta-1=0","(2\\sin\\theta-1)(\\sin\\theta+1)=0","\\sin\\theta=\\tfrac12$ or $\\sin\\theta=-1",[[1,6],[5,6],[3,2]]],
+              ["2\\cos^2\\theta-\\cos\\theta-1=0","(2\\cos\\theta+1)(\\cos\\theta-1)=0","\\cos\\theta=-\\tfrac12$ or $\\cos\\theta=1",[[0,1],[2,3],[4,3],[2,1]]],
+              ["2\\cos^2\\theta+\\cos\\theta-1=0","(2\\cos\\theta-1)(\\cos\\theta+1)=0","\\cos\\theta=\\tfrac12$ or $\\cos\\theta=-1",[[1,3],[1,1],[5,3]]]]);
+            const T=([n,d])=>n===0?"0":d===1?`${n===1?"":n}\\pi`:`\\dfrac{${n===1?"":n}\\pi}{${d}}`;
+            const big=sols.reduce((m,s)=>Math.max(m,s[0]/s[1]),0), B=sols.find(s=>s[0]/s[1]===big);
+            return { type:"numeric", answer:R.round(big*Math.PI,5), tol:0.006, placeholder:"largest θ, in radians", source:"Quadratic in radians",
+              prompt:`Solve $${eq}$ for $0\\le\\theta\\le2\\pi$. Give the <strong>largest</strong> solution, in radians. (You can type pi for $\\pi$.)`,
+              solution:`<p>Factorise: $${fac}.$</p><p>So $${vals}.$</p><p>Every angle in the range: $\\theta=${sols.map(T).join(",\\ ")}.$</p><p>The largest is $${T(B)}.$</p>`,
+              hints:["Let $u$ stand for the sine or cosine, and factorise the quadratic in $u$.", "Find every angle in the range for each value of $u$."] };
           } }
       ],
       extension: [
@@ -263,6 +390,17 @@
             return { type:"numeric", answer:R.round(sinAB,4), tol:0.01, placeholder:"value (3 d.p.)", source:"Compound with a triangle",
               prompt:`$A$ is acute with $\\sin A=\\dfrac{${o}}{${h}}$. Find $\\sin(A+45^\\circ)$ (3 d.p.).`,
               solution:`<p>$\\cos A=\\dfrac{${a}}{${h}}$. $\\sin(A+45^\\circ)=\\sin A\\cos45+\\cos A\\sin45=\\tfrac1{\\sqrt2}\\left(\\tfrac{${o}}{${h}}+\\tfrac{${a}}{${h}}\\right)=${R.fmt(R.round(sinAB,4),4)}.$</p>` };
+          } },
+        { id: "tr-x4", gen: (R) => {
+            const [eq,sub,quad,fac,sol,why,n]=R.choice([
+              ["2\\cos^2\\theta+3\\sin\\theta=3","2(1-\\sin^2\\theta)+3\\sin\\theta=3","2\\sin^2\\theta-3\\sin\\theta+1=0","(2\\sin\\theta-1)(\\sin\\theta-1)=0","\\dfrac{\\pi}{6},\\ \\dfrac{\\pi}{2},\\ \\dfrac{5\\pi}{6}","",3],
+              ["2\\sin^2\\theta=3\\cos\\theta","2(1-\\cos^2\\theta)=3\\cos\\theta","2\\cos^2\\theta+3\\cos\\theta-2=0","(2\\cos\\theta-1)(\\cos\\theta+2)=0","\\dfrac{\\pi}{3},\\ \\dfrac{5\\pi}{3}","<p>$\\cos\\theta=-2$ is impossible, so only $\\cos\\theta=\\tfrac12$ counts.</p>",2],
+              ["2\\cos^2\\theta-\\sin\\theta=1","2(1-\\sin^2\\theta)-\\sin\\theta=1","2\\sin^2\\theta+\\sin\\theta-1=0","(2\\sin\\theta-1)(\\sin\\theta+1)=0","\\dfrac{\\pi}{6},\\ \\dfrac{5\\pi}{6},\\ \\dfrac{3\\pi}{2}","",3],
+              ["\\sin^2\\theta+2\\cos\\theta+2=0","(1-\\cos^2\\theta)+2\\cos\\theta+2=0","\\cos^2\\theta-2\\cos\\theta-3=0","(\\cos\\theta-3)(\\cos\\theta+1)=0","\\pi","<p>$\\cos\\theta=3$ is impossible, so only $\\cos\\theta=-1$ counts.</p>",1]]);
+            return { type:"numeric", answer:n, tol:0.001, placeholder:"how many solutions", source:"Use sin² + cos² = 1",
+              prompt:`How many solutions does $${eq}$ have for $0\\le\\theta\\le2\\pi$? (Solve it fully on paper.)`,
+              solution:`<p>Use $\\sin^2\\theta+\\cos^2\\theta=1$: $${sub}.$</p><p>Collect: $${quad}.$</p><p>Factorise: $${fac}.$</p>${why}<p>$\\theta=${sol}$: that is <strong>${n}</strong> solution${n===1?"":"s"}.</p>`,
+              hints:["Change the squared ratio so that only one of sine and cosine is left.", "Reject any value of sine or cosine outside $-1$ to $1.$"] };
           } }
       ]
     },
@@ -285,6 +423,25 @@
           return { type:"short", answer:[`${a1}, ${a2}`, `${a1} and ${a2}`, `${a1},${a2}`], source:"Cambridge 0606-style · solve", placeholder:"the solutions in degrees",
             prompt:`Solve the equation $\\sin\\theta=${R.fmt(R.round(val,4),3)}$ for $0^\\circ\\le\\theta\\le360^\\circ$.`,
             solution:`<p>$\\theta=${a1}^\\circ$ and $${a2}^\\circ$ (sine positive in the first two quadrants).</p>` };
+        } },
+      { id: "tr-pp4", gen: (R) => {
+          const [q,first,wrong,rest]=R.choice([
+            ["\\dfrac{\\sin2\\theta}{1+\\cos2\\theta}\\equiv\\tan\\theta","\\dfrac{2\\sin\\theta\\cos\\theta}{2\\cos^2\\theta}",["\\dfrac{2\\sin\\theta\\cos\\theta}{2\\sin^2\\theta}","\\dfrac{2\\sin\\theta}{1+2\\cos\\theta}","\\dfrac{\\sin^2\\theta}{\\cos^2\\theta}"],"Since $\\cos2\\theta=2\\cos^2\\theta-1$, the bottom is $2\\cos^2\\theta$. Cancel $2\\cos\\theta$ to leave $\\dfrac{\\sin\\theta}{\\cos\\theta}=\\tan\\theta.$"],
+            ["\\dfrac{\\cos2\\theta}{\\cos\\theta-\\sin\\theta}\\equiv\\cos\\theta+\\sin\\theta","\\dfrac{\\cos^2\\theta-\\sin^2\\theta}{\\cos\\theta-\\sin\\theta}",["\\dfrac{1-2\\cos^2\\theta}{\\cos\\theta-\\sin\\theta}","\\dfrac{2\\sin\\theta\\cos\\theta}{\\cos\\theta-\\sin\\theta}","\\dfrac{\\cos^2\\theta+\\sin^2\\theta}{\\cos\\theta-\\sin\\theta}"],"The top is a difference of two squares, $(\\cos\\theta-\\sin\\theta)(\\cos\\theta+\\sin\\theta)$. Cancel the bracket to finish."],
+            ["\\sin(A+B)+\\sin(A-B)\\equiv2\\sin A\\cos B","\\sin A\\cos B+\\cos A\\sin B+\\sin A\\cos B-\\cos A\\sin B",["\\sin A+\\sin B+\\sin A-\\sin B","2\\sin A+2\\cos B","\\sin A\\cos B-\\cos A\\sin B"],"The $\\cos A\\sin B$ terms cancel, leaving $2\\sin A\\cos B.$"]]);
+          const { options, answer } = R.mc(`$${first}$`, wrong.map(x=>`$${x}$`));
+          return { type:"mcq", options, answer, source:"CSEC-style · prove an identity",
+            prompt:`<p>Prove, on paper, that</p><p>$${q}.$</p><p>Which of these is a correct first line, starting from the left side?</p>`,
+            solution:`<p>A correct first line is $${first}.$</p><p>${rest}</p>` };
+        } },
+      { id: "tr-pp5", gen: (R) => {
+          const [k,b,two]=R.choice([["\\sqrt3\\tan\\theta-1=0",1/6,"\\dfrac{7\\pi}{6}"],["2\\cos\\theta-1=0",1/3,"\\dfrac{5\\pi}{3}"],["2\\sin\\theta-\\sqrt3=0",1/3,"\\dfrac{2\\pi}{3}"],["\\tan\\theta-1=0",1/4,"\\dfrac{5\\pi}{4}"]]);
+          const big={"\\dfrac{7\\pi}{6}":7/6,"\\dfrac{5\\pi}{3}":5/3,"\\dfrac{2\\pi}{3}":2/3,"\\dfrac{5\\pi}{4}":5/4}[two];
+          const fn=k.includes("tan")?"\\tan":k.includes("cos")?"\\cos":"\\sin";
+          const v=k.startsWith("\\sqrt3")?"\\dfrac{1}{\\sqrt3}":k.includes("cos")?"\\dfrac12":k.includes("sin")?"\\dfrac{\\sqrt3}{2}":"1";
+          return { type:"numeric", answer:R.round(big*Math.PI,5), tol:0.006, source:"CSEC-style · solve in radians", placeholder:"larger θ, in radians",
+            prompt:`Given that $${k}$ and $0\\le\\theta\\le2\\pi$, find the <strong>larger</strong> value of $\\theta$, in radians. (You can type pi for $\\pi$.)`,
+            solution:`<p>Make the ratio the subject: $${fn}\\theta=${v}.$</p><p>The basic angle is $\\dfrac{\\pi}{${Math.round(1/b)}}.$</p><p>The larger answer in the range is $${two}.$</p>` };
         } }
     ]
   };

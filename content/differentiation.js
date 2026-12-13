@@ -31,6 +31,7 @@
       "Chain rule: forgetting to multiply by the inside's derivative, e.g. $\\dfrac{d}{dx}(3x+1)^4=12(3x+1)^3$.",
       "Sign: $\\dfrac{d}{dx}\\cos ax=-a\\sin ax$ (the minus is often lost).",
       "Differentiating a constant to anything other than $0$.",
+      "In the product rule, multiplying the two derivatives together. $(uv)'$ is $u'v+uv'$, not $u'v'$."
     ],
 
     overview:
@@ -61,7 +62,14 @@
           "<div class='formula'>$\\left(\\dfrac uv\\right)'=\\dfrac{u'v-uv'}{v^2}$</div>" },
       { heading: "6. The second derivative",
         html:
-          "<p>Differentiate again to get $f''(x)=\\dfrac{d^2y}{dx^2}$ — the rate of change of the gradient. It is used to test maxima and minima and to find acceleration.</p>" }
+          "<p>Differentiate again to get $f''(x)=\\dfrac{d^2y}{dx^2}$ — the rate of change of the gradient. It is used to test maxima and minima and to find acceleration.</p>" },
+      { heading: "7. Where the derivative comes from",
+        html:
+          "<p>Take a point on $y=x^2$ at $x=3$, and join it to a nearby point at $x=3+h$. The gradient of that chord gets closer to one number as the second point slides in:</p>" +
+          "<table><tr><th>h</th><th>1</th><th>0.1</th><th>0.01</th><th>0.001</th></tr><tr><th>Gradient of chord</th><td>7</td><td>6.1</td><td>6.01</td><td>6.001</td></tr></table>" +
+          "<p>The chord becomes the tangent, and its gradient becomes $6$. In general</p>" +
+          "<div class='formula'>$\\dfrac{dy}{dx}=\\lim_{h\\to0}\\dfrac{f(x+h)-f(x)}{h}$</div>" +
+          "<p>The derivative at a point is the gradient of the <strong>tangent</strong> there.</p>" }
     ],
 
     examples: [
@@ -82,7 +90,22 @@
         steps: ["$\\dfrac{dy}{dx}=3\\cos3x+2\\sin x.$"] },
       { tag: "Second derivative",
         problem: "<p>Find $f''(x)$ for $f(x)=x^4-x^3$.</p>",
-        steps: ["$f'(x)=4x^3-3x^2$, so $f''(x)=12x^2-6x.$"] }
+        steps: ["$f'(x)=4x^3-3x^2$, so $f''(x)=12x^2-6x.$"] },
+      { tag: "Product rule with sine",
+        problem: "<p>Differentiate $y=x^2\\sin x.$</p>",
+        steps: ["Name the two parts: $u=x^2$ and $v=\\sin x.$",
+          "Differentiate each: $u'=2x$ and $v'=\\cos x.$",
+          "Use $u'v+uv'$: $\\dfrac{dy}{dx}=2x\\sin x+x^2\\cos x.$"] },
+      { tag: "Quotient rule",
+        problem: "<p>Differentiate $y=\\dfrac{x^2}{x+1}.$</p>",
+        steps: ["$u=x^2$, $u'=2x$, $v=x+1$ and $v'=1.$",
+          "Use $\\dfrac{u'v-uv'}{v^2}$: $\\dfrac{dy}{dx}=\\dfrac{2x(x+1)-x^2}{(x+1)^2}.$",
+          "Tidy the top: $\\dfrac{dy}{dx}=\\dfrac{x^2+2x}{(x+1)^2}.$"] },
+      { tag: "Chain rule with sine",
+        problem: "<p>Differentiate $y=\\sin(x^2+1).$</p>",
+        steps: ["The inside is $x^2+1$, and its derivative is $2x.$",
+          "Differentiate the outside, keeping the inside: $\\cos(x^2+1).$",
+          "Multiply by the derivative of the inside: $\\dfrac{dy}{dx}=2x\\cos(x^2+1).$"] }
     ],
 
     practice: {
@@ -113,6 +136,12 @@
             return { type:"short", answer:[polyFromTerms(d), polyFromTerms(d).replace(/\s+/g,"")], placeholder:"dy/dx", source:"Power rule",
               prompt:`Differentiate $y=${polyFromTerms([[a,2],[b,1]])}$.`,
               solution:`<p>$\\dfrac{dy}{dx}=${polyFromTerms(d)}.$</p>` };
+          } },
+        { id: "d-e5", gen: (R) => {
+            const a=R.int(1,6);
+            return { type:"numeric", answer:2*a, tol:0.001, placeholder:"gradient of the tangent", source:"Gradient as a limit",
+              prompt:`On $y=x^2$, the chord from $x=${a}$ to $x=${a}+h$ has gradient $${2*a}+h$. What is the gradient of the <strong>tangent</strong> at $x=${a}$?`,
+              solution:`<p>As the second point slides towards the first, $h$ shrinks to $0$ and the chord becomes the tangent.</p><p>The gradient becomes $${2*a}+0=${2*a}.$</p>` };
           } }
       ],
       medium: [
@@ -146,6 +175,24 @@
             return { type:"short", answer:[polyFromTerms(d2), polyFromTerms(d2).replace(/\s+/g,"")], placeholder:"f''(x)", source:"Second derivative",
               prompt:`Find $\\dfrac{d^2y}{dx^2}$ for $y=${polyFromTerms(terms)}$.`,
               solution:`<p>$\\dfrac{dy}{dx}=${polyFromTerms(d1)}$, then $\\dfrac{d^2y}{dx^2}=${polyFromTerms(d2)}.$</p>` };
+          } },
+        { id: "d-m5", gen: (R) => {
+            const n=R.int(2,4), s=R.int(0,1)===1; const pw=n-1===1?"x":`x^${n-1}`;
+            const f=s?"\\sin x":"\\cos x", g=s?"\\cos x":"\\sin x", sg=s?"+":"-", op=s?"-":"+";
+            const { options, answer } = R.mc(`$${n}${pw}${f}${sg}x^${n}${g}$`, [`$${n}${pw}${g}$`,`$${n}${pw}${f}${op}x^${n}${g}$`,`$${n}${pw}${sg}${g}$`]);
+            return { type:"mcq", options, answer, source:"Product rule with trig",
+              prompt:`Differentiate $y=x^${n}${f}$ with respect to $x$.`,
+              solution:`<p>$u=x^${n}$, so $u'=${n}${pw}.$</p><p>$v=${f}$, so $v'=${s?"":"-"}${g}.$</p><p>$\\dfrac{dy}{dx}=u'v+uv'=${n}${pw}${f}${sg}x^${n}${g}.$</p>`,
+              hints:["Two functions of $x$ are multiplied: use the product rule.", "Write down $u$, $v$, $u'$ and $v'$ first."] };
+          } },
+        { id: "d-m6", gen: (R) => {
+            const k=R.int(2,5), n=R.int(2,3), s=R.int(0,1)===1; const inner=`x^${n}+${k}`, d=`${n}${n-1===1?"x":`x^${n-1}`}`;
+            const F=s?"\\sin":"\\cos", G=s?"\\cos":"\\sin", sg=s?"":"-";
+            const { options, answer } = R.mc(`$${sg}${d}${G}(${inner})$`, [`$${sg}${G}(${inner})$`,`$${s?"-":""}${d}${G}(${inner})$`,`$${sg}${G}(${d})$`]);
+            return { type:"mcq", options, answer, source:"Chain rule with trig",
+              prompt:`Differentiate $y=${F}(${inner})$ with respect to $x$.`,
+              solution:`<p>The inside is $${inner}$; its derivative is $${d}.$</p><p>The derivative of $${F}$ is $${sg}${G}$, with the inside kept as it is.</p><p>$\\dfrac{dy}{dx}=${sg}${d}${G}(${inner}).$</p>`,
+              hints:["This is a function inside a function: use the chain rule."] };
           } }
       ],
       hard: [
@@ -175,6 +222,22 @@
             return { type:"numeric", answer:R.round(val,4), tol:0.01, placeholder:"gradient (3 d.p.)", source:"Quotient rule",
               prompt:`Find the gradient of $y=\\dfrac{x ${sgn(a)}}{x ${sgn(b)}}$ at $x=${x0}$ (3 d.p.).`,
               solution:`<p>$\\dfrac{dy}{dx}=\\dfrac{(x ${sgn(b)})-(x ${sgn(a)})}{(x ${sgn(b)})^2}=\\dfrac{${b-a}}{(x ${sgn(b)})^2}$; at $x=${x0}$: $${R.fmt(R.round(val,4),4)}.$</p>` };
+          } },
+        { id: "d-h4", gen: (R) => {
+            const a=R.int(1,4), n=R.int(2,3), x=R.int(1,2); // y=(x+a)^n * x^2
+            const u=Math.pow(x+a,n), du=n*Math.pow(x+a,n-1); const val=du*x*x+u*2*x;
+            return { type:"numeric", answer:val, tol:0.001, placeholder:"the gradient", source:"Product rule at a point",
+              prompt:`Find the gradient of $y=x^2(x+${a})^${n}$ at $x=${x}$.`,
+              solution:`<p>$u=x^2$, $u'=2x$, $v=(x+${a})^${n}$ and $v'=${n}(x+${a})${n===2?"":"^2"}.$</p><p>$u'v=2x(x+${a})^${n}.$</p><p>$uv'=${n}x^2(x+${a})${n===2?"":"^2"}.$</p><p>The gradient is $u'v+uv'.$</p><p>At $x=${x}$: $${2*x}\\times${u}+${x*x}\\times${du}=${val}.$</p>`,
+              hints:["Use the product rule, and the chain rule on the bracket.", "Put the number in after you have differentiated, not before."] };
+          } },
+        { id: "d-h5", gen: (R) => {
+            const a=R.int(2,5), b=R.int(1,4), c=R.int(1,5), x=R.int(0,3); // (ax+b)/(x+c)
+            const top=a*c-b, bot=(x+c)*(x+c);
+            return { type:"numeric", answer:R.round(top/bot,5), tol:0.002, placeholder:"a fraction or decimal", source:"Quotient rule at a point",
+              prompt:`Find the gradient of $y=\\dfrac{${a}x+${b}}{x+${c}}$ at $x=${x}$.`,
+              solution:`<p>$u=${a}x+${b}$, $u'=${a}$, $v=x+${c}$ and $v'=1.$</p><p>$\\dfrac{dy}{dx}=\\dfrac{${a}(x+${c})-(${a}x+${b})}{(x+${c})^2}=\\dfrac{${top}}{(x+${c})^2}.$</p><p>At $x=${x}$: $\\dfrac{${top}}{${x+c}^2}=\\dfrac{${top}}{${bot}}.$</p>`,
+              hints:["One function is divided by another: use the quotient rule.", "The order on top matters: $u'v-uv'.$"] };
           } }
       ],
       extension: [
@@ -202,6 +265,14 @@
             return { type:"short", answer:[`x=${rs[0]}, x=${rs[1]}`, `${rs[0]}, ${rs[1]}`, `${rs[0]},${rs[1]}`], placeholder:"the x-values", source:"Zero gradient",
               prompt:`The curve $y=x^3 ${sgn(p)}x^2 ${sgn(q)}x$ has zero gradient at two points. Find their $x$-coordinates (smallest first).`,
               solution:`<p>$\\dfrac{dy}{dx}=3x^2 ${sgn(2*p)}x ${sgn(q)}=0.$ Factorising gives $x=${rs[0]}$ and $x=${rs[1]}.$</p>` };
+          } },
+        { id: "d-x4", gen: (R) => {
+            const n=R.int(2,4), s=R.int(0,1)===1; const F=s?"\\sin":"\\cos", G=s?"\\cos":"\\sin", sg=s?"":"-"; const pw=n-1===1?"":`^${n-1}`;
+            const { options, answer } = R.mc(`$${sg}${n}${F}${pw} x${G} x$`, [`$${sg}${n}${F}${pw} x$`,`$${sg}${n}${G}${pw} x$`,`$${s?"-":""}${n}${F}${pw} x${G} x$`]);
+            return { type:"mcq", options, answer, source:"Power of a trig function",
+              prompt:`Differentiate $y=${F}^${n} x$ with respect to $x$.`,
+              solution:`<p>$${F}^${n} x$ means $(${F} x)^${n}$, so the inside is $${F} x.$</p><p>Outside first: $${n}(${F} x)${pw}.$</p><p>Multiply by the derivative of the inside, $${sg}${G} x$: $\\dfrac{dy}{dx}=${sg}${n}${F}${pw} x${G} x.$</p>`,
+              hints:[`Write $${F}^${n} x$ as $(${F} x)^${n}$ first.`] };
           } }
       ]
     },
@@ -227,6 +298,13 @@
           return { type:"short", answer:[polyFromTerms(d2), polyFromTerms(d2).replace(/\s+/g,"")], source:"CSEC-style · second derivative", placeholder:"d²y/dx²",
             prompt:`Given $y=${polyFromTerms(terms)}$, find $\\dfrac{d^2y}{dx^2}$.`,
             solution:`<p>$\\dfrac{dy}{dx}=${polyFromTerms(d1)}$, so $\\dfrac{d^2y}{dx^2}=${polyFromTerms(d2)}.$</p>` };
+        } },
+      { id: "d-pp4", gen: (R) => {
+          const a=R.int(2,4), b=R.int(1,5); // x^2/(ax+b) at x=1
+          const top=2*(a+b)-a, bot=(a+b)*(a+b);
+          return { type:"numeric", answer:R.round(top/bot,5), tol:0.002, source:"CSEC-style · quotient rule", placeholder:"a fraction or decimal",
+            prompt:`Given that $y=\\dfrac{x^2}{${a}x+${b}}$, find the value of $\\dfrac{dy}{dx}$ when $x=1$.`,
+            solution:`<p>$u=x^2$, $u'=2x$, $v=${a}x+${b}$ and $v'=${a}.$</p><p>$\\dfrac{dy}{dx}=\\dfrac{2x(${a}x+${b})-${a}x^2}{(${a}x+${b})^2}.$</p><p>At $x=1$: $\\dfrac{2(${a+b})-${a}}{${a+b}^2}=\\dfrac{${top}}{${bot}}.$</p>` };
         } }
     ]
   };

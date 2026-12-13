@@ -44,7 +44,12 @@
           "<p>No $+C$ is needed — it cancels. A definite integral is a number.</p>" },
       { heading: "5. Finding a curve from its gradient",
         html:
-          "<p>Given $\\dfrac{dy}{dx}$ and one point on the curve, integrate to get $y$ with a $+C$, then substitute the point to find $C$.</p>" }
+          "<p>Given $\\dfrac{dy}{dx}$ and one point on the curve, integrate to get $y$ with a $+C$, then substitute the point to find $C$.</p>" },
+      { heading: "6. A family of curves",
+        html:
+          "<p>$x^2$, $x^2+3$ and $x^2-5$ all have the same derivative, $2x$. So going backwards gives not one curve but a whole <strong>family</strong>, each the same shape moved up or down:</p>" +
+          "<div class='formula'>$\\int 2x\\,dx=x^2+C$</div>" +
+          "<p>One known point on the curve picks out a single member of the family, because it fixes $C$.</p>" }
     ],
 
     examples: [
@@ -77,10 +82,10 @@
               solution:`<p>$=${poly(I)}+C.$</p>` };
           } },
         { id: "int-e2", gen: (R) => {
-            const a=R.int(2,5), n=R.int(2,4); const coeff=a/(n+1);
-            return { type:"short", answer:[`${a}x^{${n+1}}/${n+1} + C`, `\\dfrac{${a}x^{${n+1}}}{${n+1}}+C`, `${a}/${n+1} x^{${n+1}} + C`], placeholder:"the integral", source:"Single term",
+            const a=R.int(2,5), n=R.int(2,4); const whole=a%(n+1)===0, c=a/(n+1); const tidy=`${c===1?"":c}x^{${n+1}}`;
+            return { type:"short", answer:[...(whole?[`${tidy} + C`, `${c===1?"":c}x^${n+1} + C`, `${c===1?"":c}x^${n+1}+C`]:[]), `${a}x^{${n+1}}/${n+1} + C`, `\\dfrac{${a}x^{${n+1}}}{${n+1}}+C`, `${a}/${n+1} x^{${n+1}} + C`], placeholder:"the integral", source:"Single term",
               prompt:`Find $\\displaystyle\\int ${a}x^{${n}}\\,dx$.`,
-              solution:`<p>$=\\dfrac{${a}x^{${n+1}}}{${n+1}}+C.$</p>` };
+              solution:`<p>Add $1$ to the power, then divide by the new power:</p><p>$\\int ${a}x^{${n}}\\,dx=\\dfrac{${a}x^{${n+1}}}{${n+1}}+C${whole?`=${tidy}+C`:""}.$</p>` };
           } },
         { id: "int-e3", gen: (R) => {
             const a=R.int(1,4), lo=R.int(0,2), hi=R.int(3,5);
@@ -97,6 +102,13 @@
             return { type:"numeric", answer:val, tol:0.001, placeholder:"the value", source:"Definite integral",
               prompt:`Evaluate $\\displaystyle\\int_{${lo}}^{${hi}} (${poly(terms)})\\,dx$.`,
               solution:`<p>$=[${poly([[a,3],[b,2]])}]_{${lo}}^{${hi}}=${val}.$</p>` };
+          } },
+        { id: "int-e5", gen: (R) => {
+            const a=R.int(2,5), b=R.int(1,9), c=R.int(1,9);
+            const { options, answer } = R.mc(`$x^${a}+${b}$ and $x^${a}-${c}$`, [`$x^${a}+${b}$ and $${a}x^${a}$`,`$x^${a}$ and $x^${a+1}$`,`$x^${a}+${b}x$ and $x^${a}$`]);
+            return { type:"mcq", options, answer, source:"Why + C",
+              prompt:`Which two functions have the <strong>same</strong> derivative?`,
+              solution:`<p>Both differentiate to $${a}x^${a-1}$, because a constant differentiates to $0.$</p><p>They belong to the same family, $x^${a}+C.$</p>` };
           } }
       ],
       medium: [

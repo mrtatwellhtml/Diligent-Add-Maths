@@ -3,6 +3,7 @@
    ============================================================ */
 (function () {
   const C = (window.DILIGENT_CONTENT = window.DILIGENT_CONTENT || {});
+  const ord=n=>n===1?"st":n===2?"nd":n===3?"rd":"th";   // only ever used for terms 1 to 20
   const sgn = n => (n < 0 ? `- ${-n}` : `+ ${n}`);
 
   C["series"] = {
@@ -72,13 +73,13 @@
         { id: "se-e1", gen: (R) => {
             const a=R.int(2,9), d=R.int(2,6), n=R.int(6,15); const Tn=a+(n-1)*d;
             return { type:"numeric", answer:Tn, tol:0.001, placeholder:"the term", source:"AP nth term",
-              prompt:`An arithmetic progression has first term $${a}$ and common difference $${d}$. Find the ${n}th term.`,
+              prompt:`An arithmetic progression has first term $${a}$ and common difference $${d}$. Find the ${n}${ord(n)} term.`,
               solution:`<p>$T_{${n}}=a+(n-1)d=${a}+${n-1}\\times${d}=${Tn}.$</p>` };
           } },
         { id: "se-e2", gen: (R) => {
             const a=R.int(2,6), r=R.choice([2,3]), n=R.int(4,7); const Tn=a*Math.pow(r,n-1);
             return { type:"numeric", answer:Tn, tol:0.001, placeholder:"the term", source:"GP nth term",
-              prompt:`A geometric progression has first term $${a}$ and common ratio $${r}$. Find the ${n}th term.`,
+              prompt:`A geometric progression has first term $${a}$ and common ratio $${r}$. Find the ${n}${ord(n)} term.`,
               solution:`<p>$T_{${n}}=ar^{n-1}=${a}\\times${r}^{${n-1}}=${Tn}.$</p>` };
           } },
         { id: "se-e3", gen: (R) => {
@@ -115,14 +116,14 @@
             const a=R.int(2,8), d=R.int(2,5); const m=R.int(3,5), k=R.int(8,12);
             const Tm=a+(m-1)*d, Tk=a+(k-1)*d;
             return { type:"numeric", answer:d, tol:0.001, placeholder:"common difference", source:"Find d",
-              prompt:`In an AP the ${m}th term is $${Tm}$ and the ${k}th term is $${Tk}$. Find the common difference $d$.`,
+              prompt:`In an AP the ${m}${ord(m)} term is $${Tm}$ and the ${k}${ord(k)} term is $${Tk}$. Find the common difference $d$.`,
               solution:`<p>$T_{${k}}-T_{${m}}=(${k}-${m})d\\Rightarrow ${Tk-Tm}=${k-m}d\\Rightarrow d=${d}.$</p>` };
           } },
         { id: "se-m3", gen: (R) => {
             const a=R.int(2,8), d=R.int(2,5); const m=R.int(3,5), k=R.int(9,13);
             const Tm=a+(m-1)*d, Tk=a+(k-1)*d;
             return { type:"numeric", answer:a, tol:0.001, placeholder:"first term", source:"Find a",
-              prompt:`In an AP the ${m}th term is $${Tm}$ and the ${k}th term is $${Tk}$. Find the first term $a$.`,
+              prompt:`In an AP the ${m}${ord(m)} term is $${Tm}$ and the ${k}${ord(k)} term is $${Tk}$. Find the first term $a$.`,
               solution:`<p>$d=\\dfrac{${Tk}-${Tm}}{${k}-${m}}=${d}$, then $a=T_{${m}}-(${m}-1)d=${Tm}-${(m-1)*d}=${a}.$</p>` };
           } },
         { id: "se-m4", gen: (R) => {
@@ -152,7 +153,7 @@
             // GP: find r given two terms
             const a=R.int(2,5), r=R.choice([2,3]); const k=R.int(3,4); const Tk=a*Math.pow(r,k-1);
             return { type:"numeric", answer:r, tol:0.001, placeholder:"common ratio", source:"Find r",
-              prompt:`A GP has first term $${a}$ and its ${k}th term is $${Tk}$. Find the common ratio $r$ (r>0).`,
+              prompt:`A GP has first term $${a}$ and its ${k}${ord(k)} term is $${Tk}$. Find the common ratio $r$ (r>0).`,
               solution:`<p>$ar^{${k-1}}=${Tk}\\Rightarrow r^{${k-1}}=${Tk/a}\\Rightarrow r=${r}.$</p>` };
           } },
         { id: "se-h3", gen: (R) => {

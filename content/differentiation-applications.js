@@ -59,6 +59,7 @@
       "Stationary points come from $\\dfrac{dy}{dx}=0$, not $\\dfrac{d^2y}{dx^2}=0$.",
       "Second-derivative test: $>0$ is a minimum, $<0$ is a maximum.",
       "Kinematics mix-up: velocity is $\\dfrac{ds}{dt}$, acceleration is $\\dfrac{dv}{dt}$.",
+      "In the first-derivative test, testing points on only one side. You need the sign of $\\dfrac{dy}{dx}$ just before <em>and</em> just after."
     ],
 
     overview:
@@ -86,7 +87,15 @@
           "<p>The particle is momentarily at rest when $v=0$.</p>" },
       { heading: "5. Rates of change",
         html:
-          "<p>If a quantity depends on another which changes with time, chain them: $\\dfrac{dA}{dt}=\\dfrac{dA}{dr}\\cdot\\dfrac{dr}{dt}.$</p>" }
+          "<p>If a quantity depends on another which changes with time, chain them: $\\dfrac{dA}{dt}=\\dfrac{dA}{dr}\\cdot\\dfrac{dr}{dt}.$</p>" },
+      { heading: "6. The first-derivative test",
+        html:
+          "<p>You can tell the nature of a stationary point from the gradient just before and just after it:</p>" +
+          "<table><tr><th>Before</th><th>At the point</th><th>After</th><th>Nature</th></tr>" +
+          "<tr><td>+ (going up)</td><td>0</td><td>− (going down)</td><td><strong>maximum</strong></td></tr>" +
+          "<tr><td>− (going down)</td><td>0</td><td>+ (going up)</td><td><strong>minimum</strong></td></tr>" +
+          "<tr><td>same sign</td><td>0</td><td>same sign</td><td>neither: point of inflexion</td></tr></table>" +
+          "<p>Choose test values of $x$ close to the point, with no other stationary point in between. This test always works, even when $\\dfrac{d^2y}{dx^2}=0$ and the second-derivative test cannot decide.</p>" }
     ],
 
     examples: [
@@ -104,7 +113,17 @@
       { tag: "Kinematics",
         problem: "<p>$s=t^3-6t^2+9t$. Find the velocity at $t=4$ and when the particle is at rest.</p>",
         steps: ["$v=\\dfrac{ds}{dt}=3t^2-12t+9$; at $t=4$: $48-48+9=9.$",
-          "At rest: $3t^2-12t+9=0\\Rightarrow t=1$ or $t=3.$"] }
+          "At rest: $3t^2-12t+9=0\\Rightarrow t=1$ or $t=3.$"] },
+      { tag: "First-derivative test",
+        problem: "<p>Find the stationary points of $y=x^3-3x$, and use the sign of $\\dfrac{dy}{dx}$ to find their nature.</p>",
+        steps: ["Differentiate: $\\dfrac{dy}{dx}=3x^2-3.$",
+          "Put it equal to zero: $3x^2-3=0\\Rightarrow x^2=1\\Rightarrow x=\\pm1.$",
+          "<strong>Just before $x=-1$,</strong> try $-2$: $3(-2)^2-3=9$, positive.",
+          "<strong>Just after,</strong> try $0$: $3(0)^2-3=-3$, negative.",
+          "Up, then down: a <strong>maximum</strong> at $(-1,2).$",
+          "<strong>Just before $x=1$,</strong> try $0$: $3(0)^2-3=-3$, negative.",
+          "<strong>Just after,</strong> try $2$: $3(2)^2-3=9$, positive.",
+          "Down, then up: a <strong>minimum</strong> at $(1,-2).$"] }
     ],
 
     practice: {
@@ -173,6 +192,16 @@
             return { type:"numeric", answer:R.round(mn,4), tol:0.01, placeholder:"normal gradient (3 d.p.)", source:"Normal gradient",
               prompt:`Find the gradient of the normal to $y=${a}x^2$ at $x=${x0}$ (3 d.p.).`,
               solution:`<p>Tangent gradient $=${m}$, so normal gradient $=-\\dfrac1{${m}}=${R.fmt(R.round(mn,4),4)}.$</p>` };
+          } },
+        { id: "da-m5", gen: (R) => {
+            const a=R.int(-3,5); const k=R.int(0,2); const s1=k===0?1:k===1?-1:R.choice([1,-1]), s2=k===0?-1:k===1?1:s1;
+            const v1=s1*R.int(2,9), v2=s2*R.int(2,9);
+            const right=["Maximum","Minimum","Point of inflexion"][k];
+            const { options, answer } = R.mc(right, ["Maximum","Minimum","Point of inflexion"].filter(x=>x!==right));
+            return { type:"mcq", options, answer, source:"First-derivative test",
+              prompt:`A curve has a stationary point at $x=${a}$ and no others nearby. $\\dfrac{dy}{dx}=${v1}$ at $x=${R.round(a-0.5,1)}$, and $\\dfrac{dy}{dx}=${v2}$ at $x=${R.round(a+0.5,1)}$. What is the nature of the stationary point?`,
+              solution:`<p>Just before, the gradient is ${v1>0?"positive: the curve is going up":"negative: the curve is going down"}.</p><p>Just after, it is ${v2>0?"positive: going up":"negative: going down"}.</p><p>So it is a <strong>${right.toLowerCase()}</strong>.</p>`,
+              hints:["Sketch a short line going up or down on each side of the point."] };
           } }
       ],
       hard: [
@@ -209,6 +238,17 @@
             return { type:"numeric", answer:dist, tol:0.001, placeholder:"distance (m)", source:"Velocity-time graph",
               prompt:`${vtGraph(u,v,T)}<br>Using the velocity-time graph, find the distance travelled (the area under the line).`,
               solution:`<p>Distance $=$ area of the trapezium $=\\tfrac12(${u}+${v})(${T})=${dist}$ m.</p>` };
+          } },
+        { id: "da-h6", gen: (R) => {
+            // dy/dx = 3(x-p)(x-q), p<q : max at p, min at q
+            const p=R.choice([-3,-2,-1,0,1]), q=p+R.choice([2,4]); const b=-3*(p+q)/2, c=3*p*q; const atMax=R.int(0,1)===1; const x0=atMax?p:q;
+            const term=(n,s)=>n===0?"":`${n<0?"-":"+"}${Math.abs(n)===1?"":Math.abs(n)}${s}`;
+            const y=`x^3${term(b,"x^2")}${term(c,"x")}`, d=`3x^2${term(2*b,"x")}${c===0?"":(c<0?"-":"+")+Math.abs(c)}`;
+            const g=x=>3*(x-p)*(x-q);
+            return { type:"numeric", answer:x0, tol:0.001, placeholder:"value of x", source:"First-derivative test",
+              prompt:`The curve $y=${y}$ has two stationary points. Use the sign of $\\dfrac{dy}{dx}$ on each side to find the $x$-coordinate of the <strong>${atMax?"maximum":"minimum"}</strong>.`,
+              solution:`<p>$\\dfrac{dy}{dx}=${d}=0$ gives $x=${p}$ and $x=${q}.$</p><p>At $x=${p-1}$ the gradient is $${g(p-1)}$; at $x=${p+1}$ it is $${g(p+1)}$. Up then down: $x=${p}$ is a maximum.</p><p>At $x=${q+1}$ the gradient is $${g(q+1)}$. Down then up: $x=${q}$ is a minimum.</p><p>So the ${atMax?"maximum":"minimum"} is at $x=${x0}.$</p>`,
+              hints:["Solve $\\dfrac{dy}{dx}=0$ first.", "Work out $\\dfrac{dy}{dx}$ a little before and a little after each answer."] };
           } }
       ],
       extension: [
@@ -228,6 +268,16 @@
             return { type:"numeric", answer:R.round(xint,4), tol:0.01, placeholder:"x-intercept of tangent", source:"Tangent meets x-axis",
               prompt:`The tangent to $y=${a}x^2$ at $x=${x0}$ meets the $x$-axis. Find the $x$-coordinate of that point.`,
               solution:`<p>Tangent: $y-${y0}=${m}(x-${x0})$. Set $y=0$: $x=${x0}-\\dfrac{${y0}}{${m}}=${R.fmt(R.round(xint,4),4)}.$</p>` };
+          } },
+        { id: "da-x3", gen: (R) => {
+            const p=R.int(1,5), q=R.int(-4,6); const n=R.choice([3,4,4]); const neg=R.int(0,1)===1 && n===4;
+            const right=n===3?"Point of inflexion":neg?"Maximum":"Minimum";
+            const { options, answer } = R.mc(right, ["Maximum","Minimum","Point of inflexion"].filter(x=>x!==right));
+            const s=neg?"-":"";
+            return { type:"mcq", options, answer, source:"When the second derivative is zero",
+              prompt:`The curve $y=${q===0?"":q}${neg?"-":q===0?"":"+"}(x-${p})^${n}$ has a stationary point at $x=${p}$, where $\\dfrac{d^2y}{dx^2}=0$ as well. What is its nature?`,
+              solution:`<p>The second derivative cannot decide, so use the first: $\\dfrac{dy}{dx}=${s}${n}(x-${p})^${n-1}.$</p><p>At $x=${p-1}$ it is $${(neg?-1:1)*n*Math.pow(-1,n-1)}$; at $x=${p+1}$ it is $${(neg?-1:1)*n}.$</p><p>${n===3?"The sign does not change":neg?"Up, then down":"Down, then up"}: a <strong>${right.toLowerCase()}</strong>.</p>`,
+              hints:["When $\\dfrac{d^2y}{dx^2}=0$, go back to the sign of $\\dfrac{dy}{dx}.$"] };
           } }
       ]
     },
@@ -252,6 +302,12 @@
           return { type:"short", answer:[`t=${rs[0]}, t=${rs[1]}`, `${rs[0]}, ${rs[1]}`], source:"Cambridge 0606-style · kinematics", placeholder:"times at rest",
             prompt:`A particle moves in a straight line with displacement $s=${poly([[1,3],[p,2],[q,1]],"t")}$ metres at time $t$ seconds. Find the times when the particle is at rest.`,
             solution:`<p>$v=3t^2 ${sgn(2*p)}t ${sgn(q)}=0\\Rightarrow t=${rs[0]}$ s or $t=${rs[1]}$ s.</p>` };
+        } },
+      { id: "da-pp4", gen: (R) => {
+          const p=R.int(1,3), k=R.int(1,9); const y=`x^3-${3*p*p}x+${k}`; const val=2*p*p*p+k;
+          return { type:"numeric", answer:val, tol:0.001, source:"CSEC-style · nature of a stationary point", placeholder:"the maximum value of y",
+            prompt:`The curve $y=${y}$ has a maximum point and a minimum point. By considering the sign of $\\dfrac{dy}{dx}$ on each side, decide which is which, and state the $y$-coordinate of the maximum point.`,
+            solution:`<p>$\\dfrac{dy}{dx}=3x^2-${3*p*p}=0\\Rightarrow x=\\pm${p}.$</p><p>Just before $x=-${p}$ the gradient is positive, and just after it is negative, so $x=-${p}$ gives the maximum.</p><p>$y=(-${p})^3-${3*p*p}(-${p})+${k}=${val}.$</p>` };
         } }
     ]
   };

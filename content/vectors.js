@@ -37,6 +37,7 @@
       "Magnitude squares both components: $\\sqrt{x^2+y^2}$, not $x+y$.",
       "Perpendicular $\\Rightarrow$ dot product $0$; parallel $\\Rightarrow$ scalar multiple — don't swap these.",
       "Dropping a negative when computing a component dot product.",
+      "Reading the direction straight off the calculator. Draw the vector first: $\\tan^{-1}$ gives only the basic angle, and the quadrant decides the rest."
     ],
 
     overview:
@@ -64,7 +65,22 @@
       { heading: "5. Parallel and perpendicular",
         html:
           "<ul><li><strong>Parallel:</strong> $\\mathbf{b}=k\\mathbf{a}$ for some scalar $k$ (components in the same ratio).</li>" +
-          "<li><strong>Perpendicular:</strong> $\\mathbf{a}\\cdot\\mathbf{b}=0$.</li></ul>" }
+          "<li><strong>Perpendicular:</strong> $\\mathbf{a}\\cdot\\mathbf{b}=0$.</li></ul>" },
+      { heading: "6. Scalars and vectors",
+        html:
+          "<ul><li>A <strong>scalar</strong> has size only: mass, time, temperature, distance, speed.</li>" +
+          "<li>A <strong>vector</strong> has size <em>and</em> direction: displacement, velocity, acceleration, force, weight.</li></ul>" +
+          "<p>A <strong>column vector</strong> $\\begin{pmatrix}3\\\\-2\\end{pmatrix}$ and $3\\mathbf{i}-2\\mathbf{j}$ mean the same thing: $3$ across and $2$ down. $\\mathbf{i}$ and $\\mathbf{j}$ are unit vectors along the $x$- and $y$-axes.</p>" },
+      { heading: "7. Equal vectors",
+        html:
+          "<p>Two vectors are <strong>equal</strong> when they have the same length <em>and</em> the same direction, wherever they start. So their components match, one by one:</p>" +
+          "<div class='formula'>$\\begin{pmatrix}p\\\\q\\end{pmatrix}=\\begin{pmatrix}3\\\\5\\end{pmatrix}\\ \\Rightarrow\\ p=3,\\ q=5$</div>" +
+          "<p>If $\\overrightarrow{AB}=\\overrightarrow{DC}$, then $ABCD$ is a parallelogram.</p>" },
+      { heading: "8. The direction of a vector",
+        html:
+          "<p>Give the direction as the angle $\\theta$ measured anticlockwise from the positive $x$-axis. Sketch the vector, find the basic angle from</p>" +
+          "<div class='formula'>$\\tan\\alpha=\\left|\\dfrac{y}{x}\\right|$</div>" +
+          "<p>and then use the quadrant: $\\alpha$, $180^\\circ-\\alpha$, $180^\\circ+\\alpha$ or $360^\\circ-\\alpha.$</p>" }
     ],
 
     examples: [
@@ -83,7 +99,13 @@
         steps: ["Dot $=0$: $3(2)+k(6)=0\\Rightarrow6+6k=0\\Rightarrow k=-1.$"] },
       { tag: "Angle between",
         problem: "<p>Find the angle between $\\begin{pmatrix}1\\\\0\\end{pmatrix}$ and $\\begin{pmatrix}1\\\\1\\end{pmatrix}$.</p>",
-        steps: ["$\\cos\\theta=\\dfrac{1(1)+0(1)}{1\\cdot\\sqrt2}=\\dfrac1{\\sqrt2}\\Rightarrow\\theta=45^\\circ.$"] }
+        steps: ["$\\cos\\theta=\\dfrac{1(1)+0(1)}{1\\cdot\\sqrt2}=\\dfrac1{\\sqrt2}\\Rightarrow\\theta=45^\\circ.$"] },
+      { tag: "Direction",
+        problem: "<p>Find the magnitude and direction of $\\mathbf{v}=\\begin{pmatrix}-3\\\\3\\end{pmatrix}.$</p>",
+        steps: ["Magnitude: $|\\mathbf{v}|=\\sqrt{(-3)^2+3^2}=\\sqrt{18}=3\\sqrt2.$",
+          "It points left and up, so it is in quadrant 2.",
+          "Basic angle: $\\tan\\alpha=\\dfrac33=1$, so $\\alpha=45^\\circ.$",
+          "Direction: $180^\\circ-45^\\circ=135^\\circ$ from the positive $x$-axis."] }
     ],
 
     practice: {
@@ -113,6 +135,19 @@
             return { type:"numeric", answer:dot, tol:0.001, placeholder:"the dot product", source:"Dot product",
               prompt:`${vecDiagram(x1,y1,x2,y2)}<br>Find $\\mathbf{a}\\cdot\\mathbf{b}$ where $\\mathbf{a}=${vec(x1,y1)}$ (navy) and $\\mathbf{b}=${vec(x2,y2)}$ (red).`,
               solution:`<p>$\\mathbf{a}\\cdot\\mathbf{b}=(${x1})(${x2})+(${y1})(${y2})=${dot}.$</p>` };
+          } },
+        { id: "v-e5", gen: (R) => {
+            const [a,kind]=R.choice([["speed","scalar"],["velocity","vector"],["mass","scalar"],["force","vector"],["temperature","scalar"],["displacement","vector"],["time","scalar"],["acceleration","vector"],["distance","scalar"],["weight","vector"]]);
+            const { options, answer } = R.mc(kind, kind==="scalar"?["vector"]:["scalar"]);
+            return { type:"mcq", options, answer, source:"Scalar or vector",
+              prompt:`Is <strong>${a}</strong> a scalar or a vector quantity?`,
+              solution:`<p>${a[0].toUpperCase()+a.slice(1)} has ${kind==="scalar"?"size only":"size and direction"}, so it is a <strong>${kind}</strong>.</p>` };
+          } },
+        { id: "v-e6", gen: (R) => {
+            const p=R.int(2,8), k=R.int(2,4), c=R.int(1,6), y=R.intExcept(-6,6,0); const rhs=k*p+c;
+            return { type:"numeric", answer:p, tol:0.001, placeholder:"value of p", source:"Equal vectors",
+              prompt:`The vectors $\\begin{pmatrix}${k}p+${c}\\\\${y}\\end{pmatrix}$ and $\\begin{pmatrix}${rhs}\\\\${y}\\end{pmatrix}$ are equal. Find $p$.`,
+              solution:`<p>Equal vectors have equal components, so $${k}p+${c}=${rhs}.$</p><p>$${k}p=${rhs-c}\\Rightarrow p=${p}.$</p>` };
           } }
       ],
       medium: [
@@ -147,6 +182,13 @@
             return { type:"numeric", answer:m, tol:0.001, placeholder:"the length divided by", source:"Unit vector",
               prompt:`The unit vector in the direction of $${vec(x,y)}$ is $\\dfrac1{k}${vec(x,y)}$. Find $k$.`,
               solution:`<p>$k=|\\mathbf{a}|=\\sqrt{${x}^2+${y}^2}=${m}$, so $\\hat{\\mathbf{a}}=\\dfrac1{${m}}${vec(x,y)}.$</p>` };
+          } },
+        { id: "v-m5", gen: (R) => {
+            const x=R.int(1,9), y=R.int(1,9); const th=Math.atan2(y,x)*180/Math.PI;
+            return { type:"numeric", answer:R.round(th,2), tol:0.15, placeholder:"angle in degrees (1 d.p.)", source:"Direction of a vector",
+              prompt:`Find the angle that $\\mathbf{v}=${x===1?"":x}\\mathbf{i}+${y===1?"":y}\\mathbf{j}$ makes with the positive $x$-axis (1 d.p.).`,
+              solution:`<p>Both components are positive, so the angle is acute.</p><p>$\\tan\\theta=\\dfrac{${y}}{${x}}\\Rightarrow\\theta=${R.fmt(R.round(th,1),1)}^\\circ.$</p>`,
+              hints:["Sketch the vector as a right-angled triangle.", "The $\\mathbf{j}$ part is opposite the angle and the $\\mathbf{i}$ part is adjacent."] };
           } }
       ],
       hard: [
@@ -163,7 +205,7 @@
             // parallel: find k so (x1,y1) parallel to (k, y2): k/x1 = y2/y1
             const x1=R.intExcept(2,5,0), y1=R.intExcept(2,5,0), t=R.int(2,4); const y2=t*y1, k=t*x1;
             return { type:"numeric", answer:k, tol:0.001, placeholder:"value of k", source:"Parallel",
-              prompt:`Find $k$ so that $${vec(k,y2)}$ is parallel to $${vec(x1,y1)}$.`,
+              prompt:`Find $k$ so that $${vec('k',y2)}$ is parallel to $${vec(x1,y1)}$.`,
               solution:`<p>Parallel $\\Rightarrow$ components in the same ratio: $\\dfrac{k}{${x1}}=\\dfrac{${y2}}{${y1}}=${t}\\Rightarrow k=${k}.$</p>` };
           } },
         { id: "v-h3", gen: (R) => {
@@ -173,20 +215,31 @@
             return { type:"numeric", answer:R.round(mag,3), tol:0.02, placeholder:"|a+b| (3 d.p.)", source:"Magnitude of resultant",
               prompt:`Find the magnitude of $\\mathbf{a}+\\mathbf{b}$ where $\\mathbf{a}=${vec(a[0],a[1])}$, $\\mathbf{b}=${vec(b[0],b[1])}$ (to 3 d.p.).`,
               solution:`<p>$\\mathbf{a}+\\mathbf{b}=${vec(rx,ry)}$, magnitude $=\\sqrt{${rx*rx+ry*ry}}=${R.fmt(R.round(mag,3),3)}.$</p>` };
+          } },
+        { id: "v-h4", gen: (R) => {
+            const [sx,sy]=R.choice([[-1,1],[-1,-1],[1,-1]]); const x=sx*R.int(1,9), y=sy*R.int(1,9);
+            const al=Math.atan(Math.abs(y/x))*180/Math.PI; const A=R.fmt(R.round(al,1),1);
+            const [q,rule,th]= sx<0&&sy>0 ? ["2","180^\\circ-",180-al] : sx<0 ? ["3","180^\\circ+",180+al] : ["4","360^\\circ-",360-al];
+            return { type:"numeric", answer:R.round(th,2), tol:0.15, placeholder:"angle in degrees (1 d.p.)", source:"Direction in any quadrant",
+              prompt:`Find the direction of $\\begin{pmatrix}${x}\\\\${y}\\end{pmatrix}$ as an angle measured anticlockwise from the positive $x$-axis, between $0^\\circ$ and $360^\\circ$ (1 d.p.).`,
+              solution:`<p>It points ${sx<0?"left":"right"} and ${sy<0?"down":"up"}: quadrant ${q}.</p><p>Basic angle: $\\tan\\alpha=\\dfrac{${Math.abs(y)}}{${Math.abs(x)}}\\Rightarrow\\alpha=${A}^\\circ.$</p><p>Direction $=${rule}${A}^\\circ=${R.fmt(R.round(th,1),1)}^\\circ.$</p>`,
+              hints:["Sketch it. Which quadrant is it in?", "Find the basic angle without the signs, then use the quadrant."] };
+          } },
+        { id: "v-h5", gen: (R) => {
+            const [a,b,c]=R.choice([[3,4,5],[6,8,10],[5,12,13],[8,15,17]]); const k=R.int(2,4); const neg=R.int(0,1)===1;
+            return { type:"numeric", answer:R.round((neg?-1:1)*k*b,3), tol:0.001, placeholder:"the j component", source:"A vector of given length",
+              prompt:`The vector $\\mathbf{w}$ has magnitude $${k*c}$ and is in the same direction as $${a}\\mathbf{i}${neg?"-":"+"}${b}\\mathbf{j}$. Find the $\\mathbf{j}$ component of $\\mathbf{w}$.`,
+              solution:`<p>Length of the given vector: $\\sqrt{${a}^2+${b}^2}=${c}.$</p><p>Unit vector: $\\dfrac{1}{${c}}(${a}\\mathbf{i}${neg?"-":"+"}${b}\\mathbf{j}).$</p><p>Multiply by $${k*c}$: $\\mathbf{w}=${k*a}\\mathbf{i}${neg?"-":"+"}${k*b}\\mathbf{j}.$</p><p>The $\\mathbf{j}$ component is $${neg?"-":""}${k*b}.$</p>`,
+              hints:["Make a unit vector first.", "Then multiply it by the length you want."] };
           } }
       ],
       extension: [
         { id: "v-x1", gen: (R) => {
-            // find k so vectors perpendicular where both contain k? keep simpler: a·b with unknown gives k
-            const x1=R.intExcept(2,5,0), y1=R.intExcept(-4,4,0), y2=R.intExcept(2,5,0);
-            // (x1, y1)·(k, y2)=0 -> k = -(y1 y2)/x1
-            const k=-(y1*y2)/x1;
-            if(!Number.isInteger(k)){ return { type:"numeric", answer:-y2, tol:0.001, placeholder:"value of k", source:"Perpendicular",
-                prompt:`Find $k$ so that $${vec(x1,x1)}$ is perpendicular to $${vec('k',-x1)}$… (regenerate for cleaner numbers).`,
-                solution:`<p>Set the dot product to zero and solve for $k$.</p>` }; }
+            // (x1, y1)·(k, y2) = 0, so k = −y1·y2 / x1: y2 is chosen as a multiple of x1 to keep k whole
+            const x1=R.int(2,5), y1=R.intExcept(-4,4,0), m=R.choice([-2,-1,1,2]); const y2=m*x1, k=-y1*m;
             return { type:"numeric", answer:k, tol:0.001, placeholder:"value of k", source:"Perpendicular (2)",
               prompt:`Given $\\mathbf{a}=${vec(x1,y1)}$ and $\\mathbf{b}=${vec('k',y2)}$ are perpendicular, find $k$.`,
-              solution:`<p>$\\mathbf{a}\\cdot\\mathbf{b}=${x1}k+(${y1})(${y2})=0\\Rightarrow k=${k}.$</p>` };
+              solution:`<p>Perpendicular vectors have a dot product of $0.$</p><p>$${x1}\\times k+(${y1})(${y2})=0$</p><p>$${x1}k=${-y1*y2}\\Rightarrow k=${k}.$</p>` };
           } },
         { id: "v-x2", gen: (R) => {
             // midpoint of AB using position vectors -> components
@@ -222,6 +275,14 @@
           return { type:"numeric", answer:k, tol:0.001, source:"Cambridge 0606-style · perpendicular", placeholder:"value of k",
             prompt:`Find the value of $k$ for which $${vec(x1,'k')}$ and $${vec(x2,y2)}$ are perpendicular.`,
             solution:`<p>Dot $=0$: $${x1}(${x2})+k(${y2})=0\\Rightarrow k=${k}.$</p>` };
+        } },
+      { id: "v-pp4", gen: (R) => {
+          const ax=R.int(-4,4), ay=R.int(-4,4), dx=R.int(2,6), dy=R.int(1,6), ex=R.int(1,5), ey=-R.int(2,5);
+          const B=[ax+dx,ay+dy], D=[ax+ex,ay+ey], C=[B[0]+ex,B[1]+ey];
+          return { type:"short", answer:[`(${C[0]}, ${C[1]})`, `(${C[0]},${C[1]})`, `${C[0]}, ${C[1]}`, `${C[0]},${C[1]}`], source:"CSEC-style · equal vectors", placeholder:"e.g. (3, -2)",
+            prompt:`$A(${ax},${ay})$, $B(${B[0]},${B[1]})$ and $D(${D[0]},${D[1]})$ are three corners of the parallelogram $ABCD$. Use equal vectors to find the coordinates of $C$.`,
+            solution:`<p>In a parallelogram $\\overrightarrow{AB}=\\overrightarrow{DC}.$</p><p>$\\overrightarrow{AB}=\\begin{pmatrix}${dx}\\\\${dy}\\end{pmatrix}.$</p><p>Start at $D$ and move by the same vector: $C$ is $(${D[0]}+${dx},\\ ${D[1]}+${dy})$, which is $(${C[0]},${C[1]}).$</p>`,
+            hints:["Going round the shape in order, $AB$ and $DC$ are parallel and point the same way."] };
         } }
     ]
   };
