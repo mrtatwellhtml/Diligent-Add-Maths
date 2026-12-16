@@ -3,6 +3,39 @@
    ============================================================ */
 (function () {
   const C = (window.DILIGENT_CONTENT = window.DILIGENT_CONTENT || {});
+  /* Helpers for the questions added in round 1 of the syllabus check: a fraction in TeX, a number in
+     brackets when negative, a signed term, a coefficient of 1 left out, and every spacing of an equation. */
+  const r1gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const r1fr = (n, d) => { const g = r1gcd(n, d); n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? `${n}` : `${n < 0 ? "-" : ""}\\dfrac{${Math.abs(n)}}{${d}}`; };
+  const r1par = n => (n < 0 ? `(${n})` : `${n}`);
+  const r1sg = n => (n < 0 ? `-${-n}` : `+${n}`);
+  const r1one = n => (n === 1 ? "" : n === -1 ? "-" : `${n}`);
+  const r1ex = (terms, sp) => { let s = ""; for (const [k, v] of terms) { if (!k) continue; const mag = Math.abs(k) === 1 && v ? "" : String(Math.abs(k)); if (!s) s = (k < 0 ? "-" : "") + mag + v; else s += sp ? ` ${k < 0 ? "-" : "+"} ${mag}${v}` : `${k < 0 ? "-" : "+"}${mag}${v}`; } return s || "0"; };
+  const r1eq = (L, Rt) => { const out = new Set(); for (const a of [true, false]) for (const b of [true, false]) out.add(`${r1ex(L, a)}${b ? " = " : "="}${r1ex(Rt, a)}`); return [...out]; };
+  /* A point P on a circle with centre (a, b): the radius runs (dx, dy) from the centre to P. */
+  function r1point(R) {
+    const a = R.intExcept(-4, 4, 0), b = R.intExcept(-4, 4, 0);
+    let [dx, dy] = R.choice([[3, 4], [4, 3], [5, 12], [12, 5], [6, 8], [8, 6]]);
+    if (R.int(0, 1)) dx = -dx;
+    if (R.int(0, 1)) dy = -dy;
+    return { a, b, dx, dy, x0: a + dx, y0: b + dy, r: Math.hypot(dx, dy) };
+  }
+  /* px + qy = s with p > 0 and no common factor: its TeX, every spelling, and the line that tidies it, if one is needed. */
+  function r1line(p, q, s) {
+    const g = r1gcd(r1gcd(p, q), s), k = p < 0 ? -g : g, before = `${r1ex([[p, "x"], [q, "y"]])}=${s}`;
+    p /= k; q /= k; s /= k;
+    const tex = `${r1ex([[p, "x"], [q, "y"]])}=${s}`;
+    return { tex, answer: r1eq([[p, "x"], [q, "y"]], [[s, ""]]), tidy: tex === before ? "" : `<p>Divide both sides by $${k}$: $${tex}$</p>` };
+  }
+  /* The tangent at P, with every line of the working. */
+  function r1tangent({ a, b, dx, dy, x0, y0 }) {
+    const L = r1line(dx, dy, dx * x0 + dy * y0);
+    return { ...L, work: `<p>Gradient of the radius $CP$: $\\dfrac{${y0}-${r1par(b)}}{${x0}-${r1par(a)}}=${r1fr(dy, dx)}$</p>` +
+      `<p>The tangent is perpendicular to the radius, so its gradient is $${r1fr(-dx, dy)}.$</p><p>$y-${r1par(y0)}=${r1fr(-dx, dy)}(x-${r1par(x0)})$</p>` +
+      `<p>Multiply both sides by $${dy}$: $${dy}(y-${r1par(y0)})=${-dx}(x-${r1par(x0)})$</p><p>Expand: $${r1ex([[dy, "y"], [-dy * y0, ""]])}=${r1ex([[-dx, "x"], [dx * x0, ""]])}$</p>` +
+      `<p>Collect $x$ and $y$ on the left: $${r1ex([[dx, "x"], [dy, "y"]])}=${dx * x0}${r1sg(dy * y0)}$</p><p>$${r1ex([[dx, "x"], [dy, "y"]])}=${dx * x0 + dy * y0}$</p>` + L.tidy };
+  }
+  const r1form = "in the form $ax+by=c$, where $a$, $b$ and $c$ are whole numbers with no common factor and $a>0$";
   const sgn = n => (n < 0 ? `- ${-n}` : `+ ${n}`);
   const frac = (p,q) => { const g=(function gg(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a;})(p,q)||1; let n=p/g,d=q/g; if(d<0){n=-n;d=-d;} return d===1?`${n}`:`\\dfrac{${n}}{${d}}`; };
   const pt = (x,y) => `(${x}, ${y})`;
@@ -76,7 +109,14 @@
       { tag: "Tangent gradient",
         problem: "<p>A circle has centre $(2,1)$. Find the gradient of the tangent at the point $(5,5)$ on it.</p>",
         steps: ["Radius gradient $=\\dfrac{5-1}{5-2}=\\dfrac43.$",
-          "Tangent gradient $=-\\dfrac34.$"] }
+          "Tangent gradient $=-\\dfrac34.$"] },
+      { tag: "Tangent equation",
+        problem: "<p>A circle has centre $(2, 1)$. Find the equation of the tangent at the point $(5, 5)$ on it.</p>",
+        steps: ["Gradient of the radius: $\\dfrac{5-1}{5-2}=\\dfrac43.$",
+          "The tangent is perpendicular to it, so its gradient is $-\\dfrac34.$",
+          "$y-5=-\\dfrac34(x-5)$",
+          "Multiply both sides by $4$: $4y-20=-3x+15$",
+          "$3x+4y=35.$"] }
     ],
 
     practice: {
@@ -156,6 +196,22 @@
             return { type:"numeric", answer:aT, tol:0.001, placeholder:"positive x-value", source:"Line meets circle",
               prompt:`The line $y=${yk}$ meets $x^2+y^2=${r2}$. Find the positive $x$-coordinate of a point of intersection.`,
               solution:`<p>$x^2=${r2}-${yk*yk}=${r2-yk*yk}\\Rightarrow x=\\pm${aT}.$</p>` };
+          } },
+        { id: "ci-h4", gen: (R) => {
+            const P = r1point(R), T = r1tangent(P);
+            return { type:"short", answer:T.answer, placeholder:"ax + by = c", source:"Equation of a tangent",
+              prompt:`${circleDiagram("(" + P.a + "," + P.b + ")", "(" + P.x0 + "," + P.y0 + ")")}<br>The point $P(${P.x0}, ${P.y0})$ lies on the circle with centre $C(${P.a}, ${P.b}).$ Find the equation of the tangent to the circle at $P$, ${r1form}.`,
+              solution: T.work,
+              hints:["The tangent is perpendicular to the radius CP.", "Multiply through to clear the fraction, then collect x and y on the left."] };
+          } },
+        { id: "ci-h5", gen: (R) => {
+            const { a, b, dx, dy, x0, y0 } = r1point(R), L = r1line(dy, -dx, dy * x0 - dx * y0);
+            return { type:"short", answer:L.answer, placeholder:"ax + by = c", source:"Equation of a normal",
+              prompt:`The point $P(${x0}, ${y0})$ lies on the circle with centre $C(${a}, ${b}).$ Find the equation of the normal to the circle at $P$, ${r1form}.`,
+              solution:`<p>The normal at $P$ runs along the radius, through the centre.</p><p>Its gradient: $\\dfrac{${y0}-${r1par(b)}}{${x0}-${r1par(a)}}=${r1fr(dy, dx)}$</p><p>$y-${r1par(y0)}=${r1fr(dy, dx)}(x-${r1par(x0)})$</p>` +
+                `<p>Multiply both sides by $${dx}$: $${dx}(y-${r1par(y0)})=${dy}(x-${r1par(x0)})$</p><p>Expand: $${r1ex([[dx, "y"], [-dx * y0, ""]])}=${r1ex([[dy, "x"], [-dy * x0, ""]])}$</p>` +
+                `<p>Collect $x$ and $y$ on the left: $${r1ex([[dy, "x"], [-dx, "y"]])}=${dy * x0}${r1sg(-dx * y0)}$</p><p>$${r1ex([[dy, "x"], [-dx, "y"]])}=${dy * x0 - dx * y0}$</p>` + L.tidy,
+              hints:["The normal to a circle always passes through the centre."] };
           } }
       ],
       extension: [
@@ -199,6 +255,13 @@
           return { type:"short", answer:[frac(-dx,dy), `${-dx}/${dy}`], source:"Cambridge 0606-style · tangent", placeholder:"tangent gradient",
             prompt:`The point $${pt(x0,y0)}$ lies on a circle with centre $${pt(a,b)}$. Find the gradient of the tangent to the circle at that point.`,
             solution:`<p>Radius gradient $=\\dfrac{${dy}}{${dx}}$, so tangent gradient $=${frac(-dx,dy)}.$</p>` };
+        } },
+      { id: "ci-pp4", gen: (R) => {
+          const P = r1point(R), T = r1tangent(P), { a, b, r } = P, c = a * a + b * b - r * r;
+          return { type:"short", answer:T.answer, source:"CSEC-style · tangent from the general form", placeholder:"ax + by = c",
+            prompt:`The point $P(${P.x0}, ${P.y0})$ lies on the circle $${r1ex([[1, "x^2"], [1, "y^2"], [-2 * a, "x"], [-2 * b, "y"], [c, ""]])}=0.$ Find the equation of the tangent to the circle at $P$, ${r1form}.`,
+            solution:`<p>Compare with $x^2+y^2+2gx+2fy+c=0$: $2g=${-2 * a}$, so $g=${-a}$, and $2f=${-2 * b}$, so $f=${-b}.$</p><p>The centre is $(-g, -f)=(${a}, ${b}).$</p>` + T.work,
+            hints:["Find the centre first: it is (−g, −f).", "The tangent is perpendicular to the radius to P."] };
         } }
     ]
   };

@@ -3,6 +3,15 @@
    ============================================================ */
 (function () {
   const C = (window.DILIGENT_CONTENT = window.DILIGENT_CONTENT || {});
+  /* Helpers for the questions added in round 1 of the syllabus check: a fraction in TeX, a number in
+     brackets when negative, a signed term, a coefficient of 1 left out, and every spacing of an equation. */
+  const r1gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const r1fr = (n, d) => { const g = r1gcd(n, d); n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? `${n}` : `${n < 0 ? "-" : ""}\\dfrac{${Math.abs(n)}}{${d}}`; };
+  const r1par = n => (n < 0 ? `(${n})` : `${n}`);
+  const r1sg = n => (n < 0 ? `-${-n}` : `+${n}`);
+  const r1one = n => (n === 1 ? "" : n === -1 ? "-" : `${n}`);
+  const r1ex = (terms, sp) => { let s = ""; for (const [k, v] of terms) { if (!k) continue; const mag = Math.abs(k) === 1 && v ? "" : String(Math.abs(k)); if (!s) s = (k < 0 ? "-" : "") + mag + v; else s += sp ? ` ${k < 0 ? "-" : "+"} ${mag}${v}` : `${k < 0 ? "-" : "+"}${mag}${v}`; } return s || "0"; };
+  const r1eq = (L, Rt) => { const out = new Set(); for (const a of [true, false]) for (const b of [true, false]) out.add(`${r1ex(L, a)}${b ? " = " : "="}${r1ex(Rt, a)}`); return [...out]; };
 
   C["logarithms"] = {
     id: "logarithms",
@@ -66,7 +75,14 @@
         problem: "<p>Solve $\\log_2 x+\\log_2(x-2)=3$.</p>",
         steps: ["$\\log_2[x(x-2)]=3\\Rightarrow x(x-2)=8.$",
           "$x^2-2x-8=0\\Rightarrow(x-4)(x+2)=0.$",
-          "$x=4$ (reject $x=-2$, argument negative)."] }
+          "$x=4$ (reject $x=-2$, argument negative)."] },
+      { tag: "Constants from a graph",
+        problem: "<p>$y=ax^n$. The graph of $\\log y$ against $\\log x$ is a straight line through $(1, 3)$ and $(3, 7)$. Find $a$ and $n$.</p>",
+        steps: ["Take logs: $\\log y=\\log a+n\\log x.$ The gradient is $n$ and the intercept is $\\log a.$",
+          "$n=\\dfrac{7-3}{3-1}=\\dfrac42=2.$",
+          "Put in $(1, 3)$: $3=\\log a+2(1)$",
+          "$\\log a=1$",
+          "$a=10^1=10$, so $y=10x^2.$"] }
     ],
 
     practice: {
@@ -151,6 +167,15 @@
             return { type:"numeric", answer:n, tol:0.001, placeholder:"the gradient", source:"Linear reduction",
               prompt:`The relationship $y=ax^{${n}}$ is written as $\\log y=\\log a+n\\log x$. What is the gradient when $\\log y$ is plotted against $\\log x$?`,
               solution:`<p>The gradient equals the power, $n=${n}.$</p>` };
+          } },
+        { id: "l-m7", gen: (R) => {
+            const n = R.choice([2, 3, -1, -2, 0.5, 1.5]), i = R.choice([0.3, 0.5, 0.7, 1, 1.2]);
+            const X1 = R.choice([0.2, 0.4, 0.5, 1]), X2 = R.round(X1 + R.choice([0.5, 1, 1.5, 2]), 2);
+            const Y1 = R.round(i + n * X1, 3), Y2 = R.round(i + n * X2, 3);
+            return { type:"numeric", answer:n, tol:0.01, placeholder:"n", source:"A power law from a graph",
+              prompt:`The variables $x$ and $y$ obey $y=ax^n.$ The graph of $\\log_{10}y$ against $\\log_{10}x$ is a straight line through $(${X1}, ${Y1})$ and $(${X2}, ${Y2}).$ Find $n.$`,
+              solution:`<p>Take logs of both sides: $\\log y=\\log a+n\\log x.$</p><p>Compare with $Y=mX+c$: the gradient is $n.$</p><p>$n=\\dfrac{${Y2}-${r1par(Y1)}}{${X2}-${X1}}$</p><p>$=\\dfrac{${R.round(Y2 - Y1, 3)}}{${R.round(X2 - X1, 2)}}$</p><p>$=${n}$</p>`,
+              hints:["Take logs of y = axⁿ. Which part of the straight line is n?"] };
           } }
       ],
       hard: [
@@ -198,6 +223,24 @@
             return { type:"numeric", answer:R.round(intercept,3), tol:0.02, placeholder:"intercept (3 d.p.)", source:"Reduction to linear form",
               prompt:`The law $y=${a}x^{${n}}$ is reduced to $\\log_{10} y=\\log_{10} ${a}+${n}\\log_{10} x$. Find the intercept on the $\\log_{10}y$-axis (3 d.p.).`,
               solution:`<p>When $\\log_{10}x=0$, $\\log_{10}y=\\log_{10} ${a}=${R.fmt(R.round(intercept,3),3)}.$</p>` };
+          } },
+        { id: "l-h7", gen: (R) => {
+            const n = R.choice([2, 3, -1, 0.5, 1.5]), i = R.choice([0.3, 0.5, 0.6, 0.7, 1.2]);
+            const X1 = R.choice([0.5, 1, 1.5]), X2 = R.round(X1 + R.choice([1, 2]), 2);
+            const Y1 = R.round(i + n * X1, 3), Y2 = R.round(i + n * X2, 3), a = Math.pow(10, i);
+            return { type:"numeric", answer:R.round(a, 2), tol:0.06, placeholder:"a (1 d.p.)", source:"Find a from the graph",
+              prompt:`The variables $x$ and $y$ obey $y=ax^n.$ The graph of $\\log_{10}y$ against $\\log_{10}x$ is a straight line through $(${X1}, ${Y1})$ and $(${X2}, ${Y2}).$ Find $a$, correct to 1 decimal place.`,
+              solution:`<p>Take logs: $\\log y=\\log a+n\\log x.$ The gradient is $n$ and the intercept is $\\log a.$</p><p>$n=\\dfrac{${Y2}-${r1par(Y1)}}{${X2}-${X1}}=\\dfrac{${R.round(Y2 - Y1, 3)}}{${R.round(X2 - X1, 2)}}=${n}$</p>` +
+                `<p>Put $(${X1}, ${Y1})$ into the line: $${Y1}=\\log a+${r1par(n)}(${X1})$</p><p>$\\log a=${Y1}-${r1par(R.round(n * X1, 3))}$</p><p>$\\log a=${i}$</p><p>$a=10^{${i}}$</p><p>$a=${a.toFixed(1)}$, to 1 decimal place.</p>`,
+              hints:["Find n, the gradient, first.", "The intercept is log a, so a is 10 to that power."] };
+          } },
+        { id: "l-h8", gen: (R) => {
+            const g = R.choice([0.2, 0.3, 0.4, 0.5, 0.6, 0.7]), i = R.choice([0.3, 0.5, 0.8, 1]);
+            const X1 = R.int(1, 3), X2 = X1 + R.int(2, 4), Y1 = R.round(i + g * X1, 3), Y2 = R.round(i + g * X2, 3), b = Math.pow(10, g);
+            return { type:"numeric", answer:R.round(b, 2), tol:0.06, placeholder:"b (1 d.p.)", source:"Exponential law from a graph",
+              prompt:`The variables $x$ and $y$ obey $y=ab^x.$ The graph of $\\log_{10}y$ against $x$ is a straight line through $(${X1}, ${Y1})$ and $(${X2}, ${Y2}).$ Find $b$, correct to 1 decimal place.`,
+              solution:`<p>Take logs: $\\log y=\\log a+x\\log b.$</p><p>Compare with $Y=mX+c$: the gradient is $\\log b.$</p><p>$\\log b=\\dfrac{${Y2}-${Y1}}{${X2}-${X1}}$</p><p>$=\\dfrac{${R.round(Y2 - Y1, 3)}}{${X2 - X1}}$</p><p>$=${g}$</p><p>$b=10^{${g}}$</p><p>$b=${b.toFixed(1)}$, to 1 decimal place.</p>`,
+              hints:["Take logs of y = abˣ. Here the gradient is log b, not b."] };
           } }
       ],
       extension: [
@@ -226,6 +269,17 @@
             return { type:"numeric", answer:root, tol:0.001, placeholder:"value of x", source:"Log equation",
               prompt:`Solve $2\\log x=\\log ${a}+\\log(x+${b})$.`,
               solution:`<p>$\\log x^2=\\log[${a}(x+${b})]\\Rightarrow x^2=${a}x+${a*b}\\Rightarrow x^2-${a}x-${a*b}=0.$ Positive root: $x=${root}.$</p>` };
+          } },
+        { id: "l-x4", gen: (R) => {
+            const a = R.choice([2, 3, 4, 5]), b = R.choice([2, 3]), xs = [1, 2, 3, 4], ys = xs.map(x => a * Math.pow(b, x));
+            const L = ys.map(y => R.fmt(R.round(Math.log10(y), 3), 3)), lb = R.round(Math.log10(b), 3);
+            const table = `<table><tr><th>$x$</th>${xs.map(x => `<td>${x}</td>`).join("")}</tr><tr><th>$y$</th>${ys.map(y => `<td>${y}</td>`).join("")}</tr></table>`;
+            return { type:"short", answer:[`a = ${a}, b = ${b}`, `a=${a}, b=${b}`, `a=${a},b=${b}`, `a = ${a} and b = ${b}`, `${a}, ${b}`, `${a},${b}`], placeholder:"a = …, b = …", source:"A law from a table",
+              prompt:`${table}<br>The values in the table obey a law of the form $y=ab^x.$ By taking logs, find $a$ and $b$, and type them as a = …, b = …`,
+              solution:`<p>Take logs: $\\log y=\\log a+x\\log b$, a straight line when $\\log y$ is plotted against $x.$</p><p>$\\log y$ for each $x$: $${L.join(",\\ ")}.$</p>` +
+                `<p>Gradient, from the first and last points: $\\log b=\\dfrac{${L[3]}-${L[0]}}{4-1}=${R.fmt(lb, 3)}$</p><p>$b=10^{${R.fmt(lb, 3)}}=${b}$</p>` +
+                `<p>Put $x=1$ into the line: $${L[0]}=\\log a+${R.fmt(lb, 3)}$</p><p>$\\log a=${R.fmt(R.round(Math.log10(a), 3), 3)}$</p><p>$a=${a}$</p>`,
+              hints:["Work out log y for each value in the table.", "The gradient of log y against x is log b."] };
           } }
       ]
     },
@@ -255,6 +309,16 @@
           return { type:"numeric", answer:root, tol:0.001, source:"CSEC-style · log → quadratic", placeholder:"positive root",
             prompt:`Solve $\\log x+\\log(x-${c})=\\log ${prod}$.`,
             solution:`<p>$x(x-${c})=${prod}\\Rightarrow x^2-${c}x-${prod}=0$; the positive root is $x=${root}.$</p>` };
+        } },
+      { id: "l-pp5", gen: (R) => {
+          const a = R.choice([2, 3, 4, 5, 6]), n = R.choice([2, 3, -1, -2]), i = Math.log10(a);
+          const X1 = R.choice([0.2, 0.4, 0.5]), X2 = R.round(X1 + 1, 2), Y1 = R.round(i + n * X1, 3), Y2 = R.round(i + n * X2, 3);
+          const ans = [`a = ${a}, n = ${n}`, `a=${a}, n=${n}`, `a=${a},n=${n}`, `a = ${a} and n = ${n}`, `n = ${n}, a = ${a}`, `${a}, ${n}`, `${a},${n}`];
+          return { type:"short", answer:ans, source:"CSEC-style · reduction to a straight line", placeholder:"a = …, n = …",
+            prompt:`The variables $x$ and $y$ are related by $y=ax^n.$ When $\\log_{10}y$ is plotted against $\\log_{10}x$, a straight line passes through $(${X1}, ${Y1})$ and $(${X2}, ${Y2}).$ Find $n$, and $a$ to the nearest whole number. Type them as a = …, n = …`,
+            solution:`<p>Take logs: $\\log y=\\log a+n\\log x.$ The gradient is $n$ and the intercept is $\\log a.$</p><p>$n=\\dfrac{${Y2}-${r1par(Y1)}}{${X2}-${X1}}$</p><p>$=\\dfrac{${R.round(Y2 - Y1, 3)}}{1}$</p><p>$=${n}$, the nearest whole number</p>` +
+              `<p>Put $(${X1}, ${Y1})$ into the line: $${Y1}=\\log a+${r1par(n)}(${X1})$</p><p>$\\log a=${Y1}-${r1par(R.round(n * X1, 3))}$</p><p>$\\log a=${R.fmt(R.round(Y1 - n * X1, 3), 3)}$</p><p>$a=10^{${R.fmt(R.round(Y1 - n * X1, 3), 3)}}$</p><p>$a=${a}$, to the nearest whole number.</p>`,
+            hints:["The gradient is n. The intercept is log a."] };
         } }
     ]
   };

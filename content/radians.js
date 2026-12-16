@@ -3,6 +3,15 @@
    ============================================================ */
 (function () {
   const C = (window.DILIGENT_CONTENT = window.DILIGENT_CONTENT || {});
+  /* Helpers for the questions added in round 1 of the syllabus check: a fraction in TeX, a number in
+     brackets when negative, a signed term, a coefficient of 1 left out, and every spacing of an equation. */
+  const r1gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const r1fr = (n, d) => { const g = r1gcd(n, d); n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? `${n}` : `${n < 0 ? "-" : ""}\\dfrac{${Math.abs(n)}}{${d}}`; };
+  const r1par = n => (n < 0 ? `(${n})` : `${n}`);
+  const r1sg = n => (n < 0 ? `-${-n}` : `+${n}`);
+  const r1one = n => (n === 1 ? "" : n === -1 ? "-" : `${n}`);
+  const r1ex = (terms, sp) => { let s = ""; for (const [k, v] of terms) { if (!k) continue; const mag = Math.abs(k) === 1 && v ? "" : String(Math.abs(k)); if (!s) s = (k < 0 ? "-" : "") + mag + v; else s += sp ? ` ${k < 0 ? "-" : "+"} ${mag}${v}` : `${k < 0 ? "-" : "+"}${mag}${v}`; } return s || "0"; };
+  const r1eq = (L, Rt) => { const out = new Set(); for (const a of [true, false]) for (const b of [true, false]) out.add(`${r1ex(L, a)}${b ? " = " : "="}${r1ex(Rt, a)}`); return [...out]; };
 
   // Schematic sector: fixed geometry, dynamic r and θ labels. No $ (KaTeX-safe).
   function sector(rLabel, thetaLabel) {
@@ -40,19 +49,24 @@
       "<p class='no-print'><em>Press <strong>🔁 New numbers</strong> for a fresh version of any question.</em></p>",
 
     notes: [
-      { heading: "1. Radians and degrees",
+      { heading: "1. What a radian is",
+        html:
+          "<p>Draw a circle of radius $r$, and mark off an arc that is also $r$ long. The angle at the centre is <strong>one radian</strong>.</p>" +
+          "<p>The whole circumference is $2\\pi r$, so a full turn is $2\\pi$ radians: $360^\\circ=2\\pi$ rad, and $180^\\circ=\\pi$ rad.</p>" +
+          "<p>One radian is about $57.3^\\circ.$</p>" },
+      { heading: "2. Radians and degrees",
         html:
           "<div class='formula'>$180^\\circ=\\pi\\text{ rad}$</div>" +
           "<p>To convert: degrees $\\to$ radians, multiply by $\\dfrac{\\pi}{180}$; radians $\\to$ degrees, multiply by $\\dfrac{180}{\\pi}$. So $60^\\circ=\\dfrac{\\pi}{3}$ and $\\dfrac{3\\pi}{4}=135^\\circ.$</p>" },
-      { heading: "2. Arc length",
+      { heading: "3. Arc length",
         html:
           "<div class='formula'>$l=r\\theta$</div>" +
           "<p>with $\\theta$ in radians. The perimeter of a sector is $l+2r=r\\theta+2r$ (arc plus the two radii).</p>" },
-      { heading: "3. Sector area",
+      { heading: "4. Sector area",
         html:
           "<div class='formula'>$A=\\tfrac12 r^2\\theta$</div>" +
           "<p>Compare the degree version $A=\\dfrac{\\theta}{360}\\pi r^2$ — the radian form is much cleaner.</p>" },
-      { heading: "4. Area of a segment",
+      { heading: "5. Area of a segment",
         html:
           "<p>A <strong>segment</strong> is the region between a chord and its arc. Its area is the sector minus the triangle:</p>" +
           "<div class='formula'>$A_{\\text{segment}}=\\tfrac12 r^2\\theta-\\tfrac12 r^2\\sin\\theta=\\tfrac12 r^2(\\theta-\\sin\\theta)$</div>" }
@@ -73,7 +87,12 @@
         steps: ["$A=\\tfrac12 r^2\\theta=\\tfrac12(100)(1.2)=60$ cm²."] },
       { tag: "Segment area",
         problem: "<p>Find the area of the segment with $r=5$ cm and $\\theta=1.5$ rad (3 s.f.).</p>",
-        steps: ["$A=\\tfrac12(25)(1.5-\\sin1.5)=12.5(1.5-0.997)=6.28$ cm² (approx)."] }
+        steps: ["$A=\\tfrac12(25)(1.5-\\sin1.5)=12.5(1.5-0.997)=6.28$ cm² (approx)."] },
+      { tag: "What a radian is",
+        problem: "<p>About how many degrees is one radian?</p>",
+        steps: ["One radian is the angle at the centre when the arc is as long as the radius.",
+          "$\\pi$ radians $=180^\\circ$, so $1$ radian $=\\dfrac{180^\\circ}{\\pi}$",
+          "$\\approx57.3^\\circ.$"] }
     ],
 
     practice: {
@@ -101,6 +120,23 @@
             return { type:"numeric", answer:R.round(A,3), tol:0.01, placeholder:"sector area", source:"Sector area",
               prompt:`${sector(r+' cm', th+' rad')}<br>Find the area of a sector with radius $${r}$ cm and angle $${th}$ rad.`,
               solution:`<p>$A=\\tfrac12 r^2\\theta=\\tfrac12(${r*r})(${th})=${R.fmt(R.round(A,3),3)}$ cm².</p>` };
+          } },
+        { id: "ra-e5", gen: (R) => {
+            const deg = R.choice([20, 36, 40, 72, 210, 225, 240, 270, 300, 315, 330]);
+            const k = r1gcd(deg, 180), n = deg / k, d = 180 / k;
+            const ex = d === 1 ? `${n}\\pi` : `\\dfrac{${n === 1 ? "" : n}\\pi}{${d}}`;
+            return { type:"numeric", answer:R.round(deg * Math.PI / 180, 5), tol:0.002, placeholder:"in terms of pi, e.g. 5pi/6", source:"Degrees to radians, exactly",
+              prompt:`Express $${deg}^\\circ$ in radians, in terms of $\\pi.$ (Type pi for $\\pi$.)`,
+              solution:`<p>Multiply by $\\dfrac{\\pi}{180}$: $${deg}\\times\\dfrac{\\pi}{180}=\\dfrac{${deg}\\pi}{180}$</p><p>Divide the top and the bottom by $${k}$: $=${ex}.$</p>` };
+          } },
+        { id: "ra-e6", gen: (R) => {
+            const first = R.int(0, 1) === 0;
+            const { options, answer } = first
+              ? R.mc("The angle at the centre of a circle when the arc is as long as the radius", ["The angle at the centre of a circle when the arc is as long as the diameter", "One degree multiplied by π", "A full turn divided by 100"])
+              : R.mc("About $57.3^\\circ$", ["About $3.14^\\circ$", "About $1^\\circ$", "About $180^\\circ$"]);
+            return { type:"mcq", options, answer, source:"What a radian is",
+              prompt: first ? "What is one radian?" : "About how many degrees is one radian?",
+              solution:`<p>One radian is the angle at the centre of a circle when the arc is as long as the radius.</p><p>$\\pi$ radians make $180^\\circ$, so one radian is $\\dfrac{180^\\circ}{\\pi}\\approx57.3^\\circ.$</p>` };
           } }
       ],
       medium: [
@@ -127,6 +163,12 @@
             return { type:"numeric", answer:R.round(rad,4), tol:0.01, placeholder:"radians (3 d.p.)", source:"Convert",
               prompt:`Express $${deg}^\\circ$ in radians, correct to 3 decimal places.`,
               solution:`<p>$${deg}\\times\\dfrac{\\pi}{180}=${R.fmt(R.round(rad,4),3)}$ rad.</p>` };
+          } },
+        { id: "ra-m5", gen: (R) => {
+            const r = R.choice([0.5, 0.8, 1.2, 2.5, 3, 4.2, 5]), d = r * 180 / Math.PI;
+            return { type:"numeric", answer:R.round(d, 1), tol:0.1, placeholder:"degrees (1 d.p.)", source:"Radians to degrees",
+              prompt:`Convert $${r}$ radians to degrees, correct to 1 decimal place.`,
+              solution:`<p>Multiply by $\\dfrac{180}{\\pi}$: $${r}\\times\\dfrac{180}{\\pi}$</p><p>$=${R.fmt(R.round(d, 3), 3)}^\\circ$</p><p>$=${d.toFixed(1)}^\\circ$, to 1 decimal place.</p>` };
           } }
       ],
       hard: [
@@ -148,6 +190,17 @@
             return { type:"numeric", answer:R.round(triArea,3), tol:0.05, placeholder:"triangle area (3 s.f.)", source:"Triangle in a sector",
               prompt:`Two radii of length $${r}$ cm enclose an angle of $${th}$ rad. Find the area of the triangle formed by the two radii and the chord (3 s.f.).`,
               solution:`<p>$A=\\tfrac12 r^2\\sin\\theta=\\tfrac12(${r*r})\\sin ${th}=${R.fmt(R.round(triArea,3),3)}$ cm².</p>` };
+          } },
+        { id: "ra-h4", gen: (R) => {
+            const [n, d] = R.choice([[1,3],[2,3],[1,4],[3,4],[1,6],[5,6]]), r = d * R.int(1, 3), area = R.int(0, 1) === 1;
+            const th = `\\dfrac{${n === 1 ? "" : n}\\pi}{${d}}`;
+            const [top, bot] = area ? [r * r * n, 2 * d] : [r * n, d], g = r1gcd(top, bot), N = top / g, D = bot / g;
+            const K = D === 1 ? `${N === 1 ? "" : N}\\pi` : `\\dfrac{${N === 1 ? "" : N}\\pi}{${D}}`;
+            return { type:"numeric", answer:R.round(N * Math.PI / D, 5), tol:0.01, placeholder:"in terms of pi, e.g. 6pi", source:"Exact arc and area",
+              prompt:`A sector of a circle has radius $${r}$ cm and angle $${th}$ at the centre. Find the exact ${area ? "area of the sector, in cm²" : "length of its arc, in cm"}, in terms of $\\pi.$ (Type pi for $\\pi$.)`,
+              solution: area
+                ? `<p>$A=\\tfrac12r^2\\theta$</p><p>$=\\tfrac12\\times${r}^2\\times${th}$</p><p>$=\\dfrac{${top}\\pi}{${bot}}$</p><p>$=${K}$ cm².</p>`
+                : `<p>$l=r\\theta$</p><p>$=${r}\\times${th}$</p><p>$=\\dfrac{${top}\\pi}{${bot}}$</p><p>$=${K}$ cm.</p>` };
           } }
       ],
       extension: [
@@ -192,6 +245,13 @@
           return { type:"numeric", answer:R.round(seg,3), tol:0.05, source:"CSEC-style · segment", placeholder:"segment area (3 s.f.)",
             prompt:`A chord of a circle of radius $${r}$ cm subtends an angle of $${th}$ rad at the centre. Find the area of the minor segment (3 s.f.).`,
             solution:`<p>$A=\\tfrac12 r^2(\\theta-\\sin\\theta)=\\tfrac12(${r*r})(${th}-\\sin ${th})=${R.fmt(R.round(seg,3),3)}$ cm².</p>` };
+        } },
+      { id: "ra-pp5", gen: (R) => {
+          const r = R.int(4, 12), th = R.choice([0.5, 0.8, 1.2, 1.5, 2, 2.5]), P = R.round(r * (2 + th), 2), A = R.round(0.5 * r * r * th, 3);
+          return { type:"numeric", answer:A, tol:0.02, source:"CSEC-style · sector from its perimeter", placeholder:"area in cm²",
+            prompt:`A sector of a circle has radius $${r}$ cm and perimeter $${P}$ cm. Find the angle of the sector, in radians, and then its area. Type the area, in cm².`,
+            solution:`<p>The perimeter is the arc and the two radii: $r\\theta+2r=${P}$</p><p>$${r}\\theta+${2 * r}=${P}$</p><p>$${r}\\theta=${R.round(P - 2 * r, 2)}$</p><p>$\\theta=${th}$ rad</p><p>$A=\\tfrac12r^2\\theta=\\tfrac12\\times${r}^2\\times${th}$</p><p>$=${R.fmt(A, 3)}$ cm².</p>`,
+            hints:["The perimeter has three parts: the arc and two radii."] };
         } }
     ]
   };

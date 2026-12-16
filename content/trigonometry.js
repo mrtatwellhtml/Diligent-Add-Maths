@@ -4,6 +4,15 @@
    ============================================================ */
 (function () {
   const C = (window.DILIGENT_CONTENT = window.DILIGENT_CONTENT || {});
+  /* Helpers for the questions added in round 1 of the syllabus check: a fraction in TeX, a number in
+     brackets when negative, a signed term, a coefficient of 1 left out, and every spacing of an equation. */
+  const r1gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const r1fr = (n, d) => { const g = r1gcd(n, d); n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? `${n}` : `${n < 0 ? "-" : ""}\\dfrac{${Math.abs(n)}}{${d}}`; };
+  const r1par = n => (n < 0 ? `(${n})` : `${n}`);
+  const r1sg = n => (n < 0 ? `-${-n}` : `+${n}`);
+  const r1one = n => (n === 1 ? "" : n === -1 ? "-" : `${n}`);
+  const r1ex = (terms, sp) => { let s = ""; for (const [k, v] of terms) { if (!k) continue; const mag = Math.abs(k) === 1 && v ? "" : String(Math.abs(k)); if (!s) s = (k < 0 ? "-" : "") + mag + v; else s += sp ? ` ${k < 0 ? "-" : "+"} ${mag}${v}` : `${k < 0 ? "-" : "+"}${mag}${v}`; } return s || "0"; };
+  const r1eq = (L, Rt) => { const out = new Set(); for (const a of [true, false]) for (const b of [true, false]) out.add(`${r1ex(L, a)}${b ? " = " : "="}${r1ex(Rt, a)}`); return [...out]; };
 
   // Right triangle: angle θ at bottom-left, right angle at bottom-right.
   // opp = vertical side, adj = base, hyp = slope. Labels are the given values.
@@ -112,7 +121,8 @@
           "<table><tr><th>Quadrant</th><th>Angles</th><th>Positive</th></tr>" +
           "<tr><td>1</td><td>0° to 90°</td><td>all</td></tr><tr><td>2</td><td>90° to 180°</td><td>sin</td></tr>" +
           "<tr><td>3</td><td>180° to 270°</td><td>tan</td></tr><tr><td>4</td><td>270° to 360°</td><td>cos</td></tr></table>" +
-          "<p>For example, $210^\\circ$ is in quadrant 3 with basic angle $30^\\circ$, so $\\sin210^\\circ=-\\sin30^\\circ=-\\tfrac12.$</p>" },
+          "<p>For example, $210^\\circ$ is in quadrant 3 with basic angle $30^\\circ$, so $\\sin210^\\circ=-\\sin30^\\circ=-\\tfrac12.$</p>" +
+          "<p>A <strong>negative</strong> angle turns clockwise: $-120^\\circ$ ends where $240^\\circ$ does. An angle in radians works the same way once you change it to degrees: $\\dfrac{5\\pi}{6}=150^\\circ.$</p>" },
       { heading: "7. Graphs of sine, cosine and tangent",
         html:
           "<p>For $y=a\\sin kx+c$ and $y=a\\cos kx+c$:</p>" +
@@ -165,7 +175,32 @@
           "Expand and collect on one side: $2\\sin^2\\theta-3\\sin\\theta+1=0.$",
           "Factorise: $(2\\sin\\theta-1)(\\sin\\theta-1)=0.$",
           "$\\sin\\theta=\\tfrac12$ gives $\\theta=\\dfrac{\\pi}{6}$ and $\\pi-\\dfrac{\\pi}{6}=\\dfrac{5\\pi}{6}.$",
-          "$\\sin\\theta=1$ gives $\\theta=\\dfrac{\\pi}{2}.$"] }
+          "$\\sin\\theta=1$ gives $\\theta=\\dfrac{\\pi}{2}.$"] },
+      { tag: "Any angle, exactly",
+        problem: "<p>Find the exact value of $\\cos\\dfrac{5\\pi}{6}$.</p>",
+        steps: ["In degrees: $\\dfrac{5\\pi}{6}=\\dfrac{5\\times180^\\circ}{6}=150^\\circ.$",
+          "$150^\\circ$ is in quadrant 2. Its basic angle is $180^\\circ-150^\\circ=30^\\circ.$",
+          "Only sine is positive in quadrant 2, so the cosine is negative.",
+          "$\\cos\\dfrac{5\\pi}{6}=-\\cos30^\\circ=-\\dfrac{\\sqrt3}{2}.$"] },
+      { tag: "Negative angle",
+        problem: "<p>Find the exact value of $\\sin(-120^\\circ)$.</p>",
+        steps: ["A negative angle turns clockwise. $-120^\\circ$ ends in quadrant 3, in the same place as $240^\\circ.$",
+          "The basic angle is $60^\\circ.$",
+          "Sine is negative in quadrant 3.",
+          "$\\sin(-120^\\circ)=-\\sin60^\\circ=-\\dfrac{\\sqrt3}{2}.$"] },
+      { tag: "cos(A + B)",
+        problem: "<p>Find the exact value of $\\cos75^\\circ$.</p>",
+        steps: ["$\\cos75^\\circ=\\cos(45^\\circ+30^\\circ)$",
+          "$=\\cos45^\\circ\\cos30^\\circ-\\sin45^\\circ\\sin30^\\circ$",
+          "$=\\dfrac{1}{\\sqrt2}\\times\\dfrac{\\sqrt3}{2}-\\dfrac{1}{\\sqrt2}\\times\\dfrac12$",
+          "$=\\dfrac{\\sqrt3-1}{2\\sqrt2}$",
+          "$=\\dfrac{\\sqrt6-\\sqrt2}{4}.$"] },
+      { tag: "tan(A + B)",
+        problem: "<p>Given that $\\tan A=\\tfrac12$ and $\\tan B=\\tfrac13$, find $\\tan(A+B)$.</p>",
+        steps: ["$\\tan(A+B)=\\dfrac{\\tan A+\\tan B}{1-\\tan A\\tan B}$",
+          "$=\\dfrac{\\tfrac12+\\tfrac13}{1-\\tfrac12\\times\\tfrac13}$",
+          "Multiply the top and the bottom by $6$: $=\\dfrac{3+2}{6-1}$",
+          "$=\\dfrac55=1.$"] }
     ],
 
     practice: {
@@ -196,6 +231,31 @@
             return { type:"numeric", answer:ang, tol:0.5, placeholder:"acute angle in degrees", source:"Inverse (acute)",
               prompt:`Find the acute angle $\\theta$ (in degrees) for which $\\sin\\theta=${R.fmt(R.round(val,4),3)}$.`,
               solution:`<p>$\\theta=\\sin^{-1}(${R.fmt(R.round(val,4),3)})=${ang}^\\circ.$</p>` };
+          } },
+        { id: "tr-e5", gen: (R) => {
+            const V = { "\\tfrac12": 0.5, "\\tfrac{\\sqrt3}{2}": Math.sqrt(3) / 2, "\\tfrac{1}{\\sqrt2}": Math.SQRT1_2, "\\tfrac{1}{\\sqrt3}": 1 / Math.sqrt(3), "1": 1, "\\sqrt3": Math.sqrt(3) };
+            const [ang, deg] = R.choice([["\\dfrac{\\pi}{6}", 30], ["\\dfrac{\\pi}{4}", 45], ["\\dfrac{\\pi}{3}", 60]]);
+            const [f, fn] = R.choice([["\\sin", Math.sin], ["\\cos", Math.cos], ["\\tan", Math.tan]]);
+            const v = fn(deg * Math.PI / 180), right = Object.keys(V).find(k => Math.abs(V[k] - v) < 1e-9);
+            const { options, answer } = R.mc(`$${right}$`, R.shuffle(Object.keys(V).filter(k => k !== right)).slice(0, 3).map(k => `$${k}$`));
+            return { type:"mcq", options, answer, source:"Exact values in radians",
+              prompt:`Without a calculator, find the exact value of $${f}${ang}.$`,
+              solution:`<p>Change to degrees: $${ang}=\\dfrac{180^\\circ}{${180 / deg}}=${deg}^\\circ.$</p><p>From the special triangle, $${f}${deg}^\\circ=${right}.$</p>` };
+          } },
+        { id: "tr-e6", gen: (R) => {
+            const [a, b, q] = R.choice([["\\sin\\theta>0","\\cos\\theta>0",1],["\\sin\\theta>0","\\cos\\theta<0",2],["\\sin\\theta>0","\\tan\\theta<0",2],["\\tan\\theta<0","\\cos\\theta<0",2],
+              ["\\sin\\theta<0","\\cos\\theta<0",3],["\\tan\\theta>0","\\sin\\theta<0",3],["\\cos\\theta>0","\\sin\\theta<0",4],["\\cos\\theta>0","\\tan\\theta<0",4]]);
+            const names = ["first", "second", "third", "fourth"];
+            const { options, answer } = R.mc(`The ${names[q - 1]} quadrant`, names.filter((_, i) => i !== q - 1).map(n => `The ${n} quadrant`));
+            return { type:"mcq", options, answer, source:"Which quadrant?",
+              prompt:`An angle $\\theta$ has $${a}$ and $${b}.$ In which quadrant does $\\theta$ lie?`,
+              solution:`<p>Going round from the first quadrant, what is positive: <strong>all</strong>, then <strong>sin</strong>, then <strong>tan</strong>, then <strong>cos</strong>.</p><p>${["All three are positive only in the first quadrant.","Sine is positive and the others negative only in the second quadrant.","Tangent is positive and the others negative only in the third quadrant.","Cosine is positive and the others negative only in the fourth quadrant."][q - 1]}</p><p>So $\\theta$ is in the ${names[q - 1]} quadrant.</p>` };
+          } },
+        { id: "tr-e7", gen: (R) => {
+            const a = R.int(2, 9), b = R.intExcept(2, 9, a);
+            return { type:"numeric", answer:R.round(b / a, 5), tol:0.002, placeholder:"tan θ, e.g. 3/4", source:"Use tan θ = sin θ ÷ cos θ",
+              prompt:`Given that $${a}\\sin\\theta=${b}\\cos\\theta$, find the value of $\\tan\\theta.$`,
+              solution:`<p>Divide both sides by $${a}\\cos\\theta$: $\\dfrac{${a}\\sin\\theta}{${a}\\cos\\theta}=\\dfrac{${b}\\cos\\theta}{${a}\\cos\\theta}.$</p><p>Cancel: $\\dfrac{\\sin\\theta}{\\cos\\theta}=\\dfrac{${b}}{${a}}.$</p><p>So $\\tan\\theta=${r1fr(b, a)}.$</p>` };
           } }
       ],
       medium: [
@@ -293,6 +353,73 @@
               prompt:`Find the ${top?"greatest":"least"} value of $y=${a}${f} ${k===1?"":k}x+${c}.$`,
               solution:`<p>$${f} ${k===1?"":k}x$ goes from $-1$ to $1$, so $${a}${f} ${k===1?"":k}x$ goes from $-${a}$ to $${a}.$</p><p>Adding $${c}$, the ${top?"greatest":"least"} value is $${top?"":"-"}${a}+${c}=${top?c+a:c-a}.$</p>`,
               hints:["Sine and cosine are never more than $1$ or less than $-1.$"] };
+          } },
+        { id: "tr-m12", gen: (R) => {
+            const k = R.choice([8, 9, 10, 14, 15, 16, 20, 21, 22]); // twelfths of π
+            const g = r1gcd(k, 12), n = k / g, d = 12 / g, deg = k * 15;
+            const b = Math.min(deg % 180, 180 - (deg % 180)), B = { 30: "\\dfrac{\\pi}{6}", 45: "\\dfrac{\\pi}{4}", 60: "\\dfrac{\\pi}{3}" };
+            const q = k < 12 ? 2 : k < 18 ? 3 : 4;
+            const { options, answer } = R.mc(`$${B[b]}$`, [...Object.values(B).filter(x => x !== B[b]), "\\dfrac{\\pi}{2}"].map(x => `$${x}$`));
+            const work = q === 2 ? `180^\\circ-${deg}^\\circ` : q === 3 ? `${deg}^\\circ-180^\\circ` : `360^\\circ-${deg}^\\circ`;
+            return { type:"mcq", options, answer, source:"Basic angle in radians",
+              prompt:`Find the basic angle (the acute angle to the $x$-axis) of $\\theta=\\dfrac{${n}\\pi}{${d}}.$`,
+              solution:`<p>In degrees, $\\dfrac{${n}\\pi}{${d}}=\\dfrac{${n}\\times180^\\circ}{${d}}=${deg}^\\circ$, in quadrant ${q}.</p><p>Measure to the nearest part of the $x$-axis: $${work}=${b}^\\circ.$</p><p>In radians that is $${B[b]}.$</p>` };
+          } },
+        { id: "tr-m13", gen: (R) => {
+            const t = R.choice([30, 45, 60, 120, 135, 150]), f = R.choice(["sin", "cos", "tan"]);
+            const v = Math[f](-t * Math.PI / 180), bas = t > 90 ? 180 - t : t, q = t > 90 ? 3 : 4;
+            const S = { 30: { sin:"\\tfrac12", cos:"\\tfrac{\\sqrt3}{2}", tan:"\\tfrac{1}{\\sqrt3}" }, 45: { sin:"\\tfrac{1}{\\sqrt2}", cos:"\\tfrac{1}{\\sqrt2}", tan:"1" }, 60: { sin:"\\tfrac{\\sqrt3}{2}", cos:"\\tfrac12", tan:"\\sqrt3" } };
+            return { type:"numeric", answer:R.round(v, 5), tol:0.002, placeholder:"exact value, e.g. -sqrt3/2", source:"Negative angles",
+              prompt:`Without a calculator, find the exact value of $\\${f}(-${t}^\\circ).$ (Type a root as sqrt: for example, sqrt3/2.)`,
+              solution:`<p>A negative angle turns <strong>clockwise</strong> from the positive $x$-axis. $-${t}^\\circ$ ends in quadrant ${q}, in the same place as $${360 - t}^\\circ.$</p><p>Its basic angle is $${bas}^\\circ.$</p><p>In quadrant ${q} only ${q === 3 ? "tan" : "cos"} is positive, so the answer is ${v < 0 ? "negative" : "positive"}.</p><p>$\\${f}(-${t}^\\circ)=${v < 0 ? "-" : ""}${S[bas][f]}.$</p>` };
+          } },
+        { id: "tr-m14", gen: (R) => {
+            const T = [[3,4,5],[4,3,5],[5,12,13],[12,5,13],[8,15,17],[15,8,17]];
+            const A = R.choice(T); let B = R.choice(T); while (B[2] === A[2]) B = R.choice(T);
+            const plus = R.int(0, 1) === 1, sin = R.int(0, 1) === 1;
+            const [oA, aA, hA] = A, [oB, aB, hB] = B, H = hA * hB, s = plus ? 1 : -1;
+            const op = sin ? (plus ? "+" : "-") : (plus ? "-" : "+");
+            const [p1, p2] = sin ? [oA * aB, aA * oB] : [aA * aB, oA * oB];
+            const top = sin ? p1 + s * p2 : p1 - s * p2, f = sin ? "sin" : "cos";
+            const line = sin ? `\\dfrac{${oA}}{${hA}}\\times\\dfrac{${aB}}{${hB}}${op}\\dfrac{${aA}}{${hA}}\\times\\dfrac{${oB}}{${hB}}` : `\\dfrac{${aA}}{${hA}}\\times\\dfrac{${aB}}{${hB}}${op}\\dfrac{${oA}}{${hA}}\\times\\dfrac{${oB}}{${hB}}`;
+            return { type:"numeric", answer:R.round(top / H, 5), tol:0.002, placeholder:"a fraction, e.g. 33/65", source:"Compound angle from cos and tan",
+              prompt:`$A$ and $B$ are acute angles with $\\cos A=\\dfrac{${aA}}{${hA}}$ and $\\tan B=\\dfrac{${oB}}{${aB}}.$ Find the exact value of $\\${f}(A${plus ? "+" : "-"}B).$`,
+              solution:`<p>Triangle for $A$: adjacent $${aA}$, hypotenuse $${hA}$, so the opposite side is $\\sqrt{${hA}^2-${aA}^2}=${oA}.$ So $\\sin A=\\dfrac{${oA}}{${hA}}.$</p><p>Triangle for $B$: opposite $${oB}$, adjacent $${aB}$, so the hypotenuse is $\\sqrt{${oB}^2+${aB}^2}=${hB}.$ So $\\sin B=\\dfrac{${oB}}{${hB}}$ and $\\cos B=\\dfrac{${aB}}{${hB}}.$</p><p>$\\${f}(A${plus ? "+" : "-"}B)=${sin ? "\\sin A\\cos B" : "\\cos A\\cos B"}${op}${sin ? "\\cos A\\sin B" : "\\sin A\\sin B"}$</p><p>$=${line}$</p><p>$=\\dfrac{${p1}}{${H}}${op}\\dfrac{${p2}}{${H}}$</p><p>$=${r1fr(top, H)}.$</p>`,
+              hints:["Draw a right-angled triangle for each angle and use Pythagoras for the missing side."] };
+          } },
+        { id: "tr-m15", gen: (R) => {
+            const TS = [[1,2],[1,3],[2,1],[3,1],[1,4],[2,3],[3,4]];
+            let a, b, c, d, plus, num, den;
+            do { [a, b] = R.choice(TS); [c, d] = R.choice(TS); plus = R.int(0, 1) === 1; num = plus ? a * d + b * c : a * d - b * c; den = plus ? b * d - a * c : b * d + a * c; } while (a * d === b * c || den === 0 || num === 0);
+            const t = (n, m) => (m === 1 ? `${n}` : `\\tfrac{${n}}{${m}}`), s = plus ? "+" : "-", s2 = plus ? "-" : "+";
+            return { type:"numeric", answer:R.round(num / den, 5), tol:0.002, placeholder:"a fraction, e.g. 7/4", source:"tan(A ± B)",
+              prompt:`Given that $\\tan A=${t(a, b)}$ and $\\tan B=${t(c, d)}$, find the exact value of $\\tan(A${s}B).$`,
+              solution:`<p>$\\tan(A${s}B)=\\dfrac{\\tan A${s}\\tan B}{1${s2}\\tan A\\tan B}$</p><p>$=\\dfrac{${t(a, b)}${s}${t(c, d)}}{1${s2}${t(a, b)}\\times${t(c, d)}}$</p><p>Multiply the top and the bottom by $${b * d}$: $=\\dfrac{${a * d}${s}${b * c}}{${b * d}${s2}${a * c}}$</p><p>$=\\dfrac{${num}}{${den}}$</p><p>$=${r1fr(num, den)}.$</p>`,
+              hints:["Write out the tan formula first. Check the sign on the bottom: it is the opposite of the sign on top."] };
+          } },
+        { id: "tr-m16", gen: (R) => {
+            const [name, right, split, work] = R.choice([
+              ["\\cos105^\\circ","\\dfrac{\\sqrt2-\\sqrt6}{4}","\\cos(60^\\circ+45^\\circ)",["\\cos60^\\circ\\cos45^\\circ-\\sin60^\\circ\\sin45^\\circ","\\tfrac12\\times\\tfrac{1}{\\sqrt2}-\\tfrac{\\sqrt3}{2}\\times\\tfrac{1}{\\sqrt2}","\\dfrac{1-\\sqrt3}{2\\sqrt2}","\\dfrac{\\sqrt2(1-\\sqrt3)}{4}","\\dfrac{\\sqrt2-\\sqrt6}{4}"]],
+              ["\\sin105^\\circ","\\dfrac{\\sqrt6+\\sqrt2}{4}","\\sin(60^\\circ+45^\\circ)",["\\sin60^\\circ\\cos45^\\circ+\\cos60^\\circ\\sin45^\\circ","\\tfrac{\\sqrt3}{2}\\times\\tfrac{1}{\\sqrt2}+\\tfrac12\\times\\tfrac{1}{\\sqrt2}","\\dfrac{\\sqrt3+1}{2\\sqrt2}","\\dfrac{\\sqrt2(\\sqrt3+1)}{4}","\\dfrac{\\sqrt6+\\sqrt2}{4}"]],
+              ["\\tan75^\\circ","2+\\sqrt3","\\tan(45^\\circ+30^\\circ)",["\\dfrac{\\tan45^\\circ+\\tan30^\\circ}{1-\\tan45^\\circ\\tan30^\\circ}","\\dfrac{1+\\tfrac{1}{\\sqrt3}}{1-\\tfrac{1}{\\sqrt3}}","\\dfrac{\\sqrt3+1}{\\sqrt3-1}","\\dfrac{(\\sqrt3+1)^2}{3-1}","\\dfrac{4+2\\sqrt3}{2}","2+\\sqrt3"]],
+              ["\\tan15^\\circ","2-\\sqrt3","\\tan(45^\\circ-30^\\circ)",["\\dfrac{\\tan45^\\circ-\\tan30^\\circ}{1+\\tan45^\\circ\\tan30^\\circ}","\\dfrac{1-\\tfrac{1}{\\sqrt3}}{1+\\tfrac{1}{\\sqrt3}}","\\dfrac{\\sqrt3-1}{\\sqrt3+1}","\\dfrac{(\\sqrt3-1)^2}{3-1}","\\dfrac{4-2\\sqrt3}{2}","2-\\sqrt3"]]]);
+            const pool = ["\\dfrac{\\sqrt2-\\sqrt6}{4}","\\dfrac{\\sqrt6+\\sqrt2}{4}","\\dfrac{\\sqrt6-\\sqrt2}{4}","2+\\sqrt3","2-\\sqrt3","\\sqrt3-1","1+\\sqrt3"].filter(x => x !== right);
+            const { options, answer } = R.mc(`$${right}$`, R.shuffle(pool).map(x => `$${x}$`));
+            return { type:"mcq", options, answer, source:"Exact value by compound angle",
+              prompt:`Without a calculator, find the exact value of $${name}.$`,
+              solution:`<p>Split it into special angles: $${name}=${split}$</p>` + work.map(w => `<p>$=${w}$</p>`).join("") };
+          } },
+        { id: "tr-m17", gen: (R) => {
+            let A, B, T, plus;
+            do { T = R.choice([30, 60, 90, 120, 150]); plus = R.int(0, 1) === 1; B = 5 * R.int(1, 8); A = plus ? T - B : T + B; }
+            while (A <= 0 || A >= 90 || A === B || [30, 45, 60].includes(A) || [30, 45, 60].includes(B));
+            const sin = R.int(0, 1) === 1, f = sin ? "sin" : "cos", s = plus ? "+" : "-", mid = sin ? s : (plus ? "-" : "+");
+            const ex = sin ? `\\sin${A}^\\circ\\cos${B}^\\circ${mid}\\cos${A}^\\circ\\sin${B}^\\circ` : `\\cos${A}^\\circ\\cos${B}^\\circ${mid}\\sin${A}^\\circ\\sin${B}^\\circ`;
+            const EX = { sin: { 30:"\\tfrac12", 60:"\\tfrac{\\sqrt3}{2}", 90:"1", 120:"\\tfrac{\\sqrt3}{2}", 150:"\\tfrac12" }, cos: { 30:"\\tfrac{\\sqrt3}{2}", 60:"\\tfrac12", 90:"0", 120:"-\\tfrac12", 150:"-\\tfrac{\\sqrt3}{2}" } };
+            return { type:"numeric", answer:R.round(Math[f](T * Math.PI / 180), 5), tol:0.002, placeholder:"exact value, e.g. sqrt3/2", source:"Spot the compound angle",
+              prompt:`Without a calculator, find the exact value of $${ex}.$ (Type a root as sqrt: for example, sqrt3/2.)`,
+              solution:`<p>This is the expansion of $\\${f}(A${s}B)$, with $A=${A}^\\circ$ and $B=${B}^\\circ.$</p><p>So it equals $\\${f}(${A}^\\circ${s}${B}^\\circ)$</p><p>$=\\${f}${T}^\\circ$</p><p>$=${EX[f][T]}.$</p>`,
+              hints:["Compare it with the formulas for sin(A ± B) and cos(A ± B). Which one has this pattern?"] };
           } }
       ],
       hard: [
@@ -367,6 +494,38 @@
               prompt:`Solve $${eq}$ for $0\\le\\theta\\le2\\pi$. Give the <strong>largest</strong> solution, in radians. (You can type pi for $\\pi$.)`,
               solution:`<p>Factorise: $${fac}.$</p><p>So $${vals}.$</p><p>Every angle in the range: $\\theta=${sols.map(T).join(",\\ ")}.$</p><p>The largest is $${T(B)}.$</p>`,
               hints:["Let $u$ stand for the sine or cosine, and factorise the quadratic in $u$.", "Find every angle in the range for each value of $u$."] };
+          } },
+        { id: "tr-h10", gen: (R) => {
+            const [eq, first, t, a1, a2, basic, quads] = R.choice([
+              ["\\sin\\theta=\\sqrt3\\cos\\theta", "", "\\sqrt3", [1,3], [4,3], "\\dfrac{\\pi}{3}", "positive, in quadrants 1 and 3"],
+              ["\\sin\\theta=\\cos\\theta", "", "1", [1,4], [5,4], "\\dfrac{\\pi}{4}", "positive, in quadrants 1 and 3"],
+              ["\\sqrt3\\sin\\theta=\\cos\\theta", "", "\\dfrac{1}{\\sqrt3}", [1,6], [7,6], "\\dfrac{\\pi}{6}", "positive, in quadrants 1 and 3"],
+              ["\\sin\\theta=-\\sqrt3\\cos\\theta", "", "-\\sqrt3", [2,3], [5,3], "\\dfrac{\\pi}{3}", "negative, in quadrants 2 and 4"],
+              ["\\sin\\theta+\\cos\\theta=0", "<p>Take $\\cos\\theta$ to the other side: $\\sin\\theta=-\\cos\\theta.$</p>", "-1", [3,4], [7,4], "\\dfrac{\\pi}{4}", "negative, in quadrants 2 and 4"]]);
+            const T = ([n, d]) => `\\dfrac{${n === 1 ? "" : n}\\pi}{${d}}`;
+            return { type:"numeric", answer:R.round(a2[0] * Math.PI / a2[1], 5), tol:0.006, placeholder:"larger θ, e.g. 4pi/3", source:"sin and cos in one equation",
+              prompt:`Solve $${eq}$ for $0\\le\\theta\\le2\\pi$. There are two solutions: write both on paper, and type the <strong>larger</strong> one, in radians. (You can type pi for $\\pi$.)`,
+              solution:`${first}<p>Divide both sides by $\\cos\\theta$ (it cannot be $0$ here, or $\\sin\\theta$ would be $0$ too): $\\tan\\theta=${t}.$</p><p>The basic angle is $${basic}.$</p><p>Tangent is ${quads}.</p><p>$\\theta=${T(a1)}$ or $\\theta=${T(a2)}.$</p><p>The larger is $${T(a2)}.$</p>`,
+              hints:["Divide both sides by cos θ to make tan θ."] };
+          } },
+        { id: "tr-h11", gen: (R) => {
+            const a = R.int(1, 6), b = R.intExcept(1, 6, a), A = r1one(a), B = r1one(b), k = a * a + b * b;
+            return { type:"numeric", answer:k, tol:0.001, placeholder:"k", source:"An identity: find the constant",
+              prompt:`Given that $(${A}\\sin\\theta+${B}\\cos\\theta)^2+(${B}\\sin\\theta-${A}\\cos\\theta)^2\\equiv k$ for every $\\theta$, find the value of $k.$`,
+              solution:`<p>Expand the first bracket: $${r1one(a * a)}\\sin^2\\theta+${2 * a * b}\\sin\\theta\\cos\\theta+${r1one(b * b)}\\cos^2\\theta.$</p><p>Expand the second: $${r1one(b * b)}\\sin^2\\theta-${2 * a * b}\\sin\\theta\\cos\\theta+${r1one(a * a)}\\cos^2\\theta.$</p><p>Add them. The middle terms cancel: $${k}\\sin^2\\theta+${k}\\cos^2\\theta.$</p><p>Take out the common factor: $${k}(\\sin^2\\theta+\\cos^2\\theta).$</p><p>$=${k}\\times1$</p><p>$=${k}$, so $k=${k}.$</p>` };
+          } },
+        { id: "tr-h12", gen: (R) => {
+            const a = R.int(1, 5), A = r1one(a), k = 2 * a, K = r1one(k);
+            const forms = [
+              [`\\dfrac{${a}}{1-\\sin\\theta}+\\dfrac{${a}}{1+\\sin\\theta}`, "\\dfrac{k}{\\cos^2\\theta}", [`\\dfrac{${A}(1+\\sin\\theta)+${A}(1-\\sin\\theta)}{(1-\\sin\\theta)(1+\\sin\\theta)}`, `\\dfrac{${a}+${A}\\sin\\theta+${a}-${A}\\sin\\theta}{1-\\sin^2\\theta}`, `\\dfrac{${k}}{1-\\sin^2\\theta}`, `\\dfrac{${k}}{\\cos^2\\theta}`]],
+              [`\\dfrac{${a}}{1-\\cos\\theta}+\\dfrac{${a}}{1+\\cos\\theta}`, "\\dfrac{k}{\\sin^2\\theta}", [`\\dfrac{${A}(1+\\cos\\theta)+${A}(1-\\cos\\theta)}{(1-\\cos\\theta)(1+\\cos\\theta)}`, `\\dfrac{${a}+${A}\\cos\\theta+${a}-${A}\\cos\\theta}{1-\\cos^2\\theta}`, `\\dfrac{${k}}{1-\\cos^2\\theta}`, `\\dfrac{${k}}{\\sin^2\\theta}`]],
+              [`\\dfrac{${A}\\cos\\theta}{1-\\sin\\theta}+\\dfrac{${A}(1-\\sin\\theta)}{\\cos\\theta}`, "\\dfrac{k}{\\cos\\theta}", [`\\dfrac{${A}\\cos^2\\theta+${A}(1-\\sin\\theta)^2}{(1-\\sin\\theta)\\cos\\theta}`, `\\dfrac{${A}\\cos^2\\theta+${a}-${k}\\sin\\theta+${A}\\sin^2\\theta}{(1-\\sin\\theta)\\cos\\theta}`, `\\dfrac{${A}(\\sin^2\\theta+\\cos^2\\theta)+${a}-${k}\\sin\\theta}{(1-\\sin\\theta)\\cos\\theta}`, `\\dfrac{${a}+${a}-${k}\\sin\\theta}{(1-\\sin\\theta)\\cos\\theta}`, `\\dfrac{${k}(1-\\sin\\theta)}{(1-\\sin\\theta)\\cos\\theta}`, `\\dfrac{${k}}{\\cos\\theta}`]],
+              [`\\dfrac{${a}}{1-\\sin\\theta}-\\dfrac{${a}}{1+\\sin\\theta}`, "\\dfrac{k\\sin\\theta}{\\cos^2\\theta}", [`\\dfrac{${A}(1+\\sin\\theta)-${A}(1-\\sin\\theta)}{(1-\\sin\\theta)(1+\\sin\\theta)}`, `\\dfrac{${a}+${A}\\sin\\theta-${a}+${A}\\sin\\theta}{1-\\sin^2\\theta}`, `\\dfrac{${K}\\sin\\theta}{1-\\sin^2\\theta}`, `\\dfrac{${K}\\sin\\theta}{\\cos^2\\theta}`]]];
+            const [left, right, lines] = R.choice(forms);
+            return { type:"numeric", answer:k, tol:0.001, placeholder:"k", source:"Prove an identity: find k",
+              prompt:`Given that $${left}\\equiv${right}$, find the value of the constant $k.$`,
+              solution:`<p>Start from the left side and make one fraction:</p>` + lines.map(l => `<p>$=${l}$</p>`).join("") + `<p>Compare with the right side: $k=${k}.$</p>`,
+              hints:["Put the two fractions over one common bottom.", "Look for 1 − sin²θ = cos²θ, or 1 − cos²θ = sin²θ."] };
           } }
       ],
       extension: [
@@ -401,6 +560,14 @@
               prompt:`How many solutions does $${eq}$ have for $0\\le\\theta\\le2\\pi$? (Solve it fully on paper.)`,
               solution:`<p>Use $\\sin^2\\theta+\\cos^2\\theta=1$: $${sub}.$</p><p>Collect: $${quad}.$</p><p>Factorise: $${fac}.$</p>${why}<p>$\\theta=${sol}$: that is <strong>${n}</strong> solution${n===1?"":"s"}.</p>`,
               hints:["Change the squared ratio so that only one of sine and cosine is left.", "Reject any value of sine or cosine outside $-1$ to $1.$"] };
+          } },
+        { id: "tr-x5", gen: (R) => {
+            const [o, a, h] = R.choice([[3,4,5],[4,3,5],[5,12,13],[12,5,13],[8,15,17],[15,8,17]]);
+            const c2 = a * a - o * o, H = h * h;
+            return { type:"numeric", answer:R.round(a / h, 5), tol:0.002, placeholder:"cos θ, as a fraction", source:"Back from cos 2θ",
+              prompt:`$\\theta$ is acute and $\\cos2\\theta=${r1fr(c2, H)}.$ Find the exact value of $\\cos\\theta.$`,
+              solution:`<p>Use $\\cos2\\theta=2\\cos^2\\theta-1$:</p><p>$2\\cos^2\\theta-1=${r1fr(c2, H)}$</p><p>$2\\cos^2\\theta=${r1fr(c2, H)}+1$</p><p>$2\\cos^2\\theta=${r1fr(c2 + H, H)}$</p><p>$\\cos^2\\theta=${r1fr(c2 + H, 2 * H)}$</p><p>$\\cos\\theta=\\sqrt{${r1fr(a * a, H)}}$, the positive root, because $\\theta$ is acute</p><p>$\\cos\\theta=${r1fr(a, h)}.$</p>`,
+              hints:["Choose the form of cos 2θ that has only cos θ in it."] };
           } }
       ]
     },
@@ -442,6 +609,25 @@
           return { type:"numeric", answer:R.round(big*Math.PI,5), tol:0.006, source:"CSEC-style · solve in radians", placeholder:"larger θ, in radians",
             prompt:`Given that $${k}$ and $0\\le\\theta\\le2\\pi$, find the <strong>larger</strong> value of $\\theta$, in radians. (You can type pi for $\\pi$.)`,
             solution:`<p>Make the ratio the subject: $${fn}\\theta=${v}.$</p><p>The basic angle is $\\dfrac{\\pi}{${Math.round(1/b)}}.$</p><p>The larger answer in the range is $${two}.$</p>` };
+        } },
+      { id: "tr-pp6", gen: (R) => {
+          const T = [[3,4,5],[4,3,5],[5,12,13],[12,5,13],[8,15,17],[15,8,17]];
+          const A = R.choice(T); let B = R.choice(T); while (B[2] === A[2]) B = R.choice(T);
+          const [oA, aA, hA] = A, [oB, aB, hB] = B, H = hA * hB, top = -aA * aB - oA * oB;
+          return { type:"numeric", answer:R.round(top / H, 5), tol:0.002, source:"CSEC-style · compound angle", placeholder:"a fraction, e.g. -56/65",
+            prompt:`$A$ is an acute angle with $\\sin A=\\dfrac{${oA}}{${hA}}$, and $B$ is an obtuse angle with $\\sin B=\\dfrac{${oB}}{${hB}}.$ Find the exact value of $\\cos(A+B).$`,
+            solution:`<p>$A$ is acute, so $\\cos A$ is positive: $\\cos A=\\dfrac{${aA}}{${hA}}.$</p><p>$B$ is obtuse, in quadrant 2, so $\\cos B$ is negative: $\\cos B=-\\dfrac{${aB}}{${hB}}.$</p><p>$\\cos(A+B)=\\cos A\\cos B-\\sin A\\sin B$</p><p>$=\\dfrac{${aA}}{${hA}}\\times\\left(-\\dfrac{${aB}}{${hB}}\\right)-\\dfrac{${oA}}{${hA}}\\times\\dfrac{${oB}}{${hB}}$</p><p>$=-\\dfrac{${aA * aB}}{${H}}-\\dfrac{${oA * oB}}{${H}}$</p><p>$=${r1fr(top, H)}.$</p>`,
+            hints:["An obtuse angle is in quadrant 2. Which ratios are negative there?"] };
+        } },
+      { id: "tr-pp7", gen: (R) => {
+          const [L, proof] = R.choice([
+            ["\\dfrac{1-\\cos2\\theta}{\\sin2\\theta}", ["\\dfrac{1-(1-2\\sin^2\\theta)}{2\\sin\\theta\\cos\\theta}", "\\dfrac{2\\sin^2\\theta}{2\\sin\\theta\\cos\\theta}", "\\dfrac{\\sin\\theta}{\\cos\\theta}", "\\tan\\theta"]],
+            ["\\dfrac{\\sin2\\theta}{1+\\cos2\\theta}", ["\\dfrac{2\\sin\\theta\\cos\\theta}{1+(2\\cos^2\\theta-1)}", "\\dfrac{2\\sin\\theta\\cos\\theta}{2\\cos^2\\theta}", "\\dfrac{\\sin\\theta}{\\cos\\theta}", "\\tan\\theta"]]]);
+          const [k, b, a1, a2, sign] = R.choice([["\\sqrt3",60,60,240,"positive"],["1",45,45,225,"positive"],["\\dfrac{1}{\\sqrt3}",30,30,210,"positive"],["-1",45,135,315,"negative"],["-\\sqrt3",60,120,300,"negative"]]);
+          return { type:"short", answer:[`${a1}, ${a2}`, `${a1},${a2}`, `${a1} and ${a2}`, `${a1}°, ${a2}°`], source:"CSEC-style · prove, then solve", placeholder:"both angles, e.g. 30, 210",
+            prompt:`<p>(a) Prove that $${L}\\equiv\\tan\\theta.$</p><p>(b) Hence solve $${L}=${k}$ for $0^\\circ\\le\\theta\\le360^\\circ$. Type both angles, in degrees.</p>`,
+            solution:`<p>(a) Start from the left side:</p>` + proof.map(l => `<p>$=${l}$</p>`).join("") + `<p>That is the right side, so the identity is proved.</p><p>(b) By part (a), the equation is $\\tan\\theta=${k}.$</p><p>The basic angle is $${b}^\\circ.$ Tangent is ${sign} in quadrants ${sign === "positive" ? "1 and 3" : "2 and 4"}.</p><p>$\\theta=${a1}^\\circ$ or $\\theta=${a2}^\\circ.$</p>`,
+            hints:["Use a double-angle formula on the top and on the bottom.", "In part (b), the left side is just tan θ."] };
         } }
     ]
   };

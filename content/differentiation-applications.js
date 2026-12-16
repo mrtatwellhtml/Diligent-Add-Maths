@@ -4,6 +4,33 @@
    ============================================================ */
 (function () {
   const C = (window.DILIGENT_CONTENT = window.DILIGENT_CONTENT || {});
+  /* Helpers for the questions added in round 1 of the syllabus check: a fraction in TeX, a number in
+     brackets when negative, a signed term, a coefficient of 1 left out, and every spacing of an equation. */
+  const r1gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const r1fr = (n, d) => { const g = r1gcd(n, d); n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? `${n}` : `${n < 0 ? "-" : ""}\\dfrac{${Math.abs(n)}}{${d}}`; };
+  const r1par = n => (n < 0 ? `(${n})` : `${n}`);
+  const r1sg = n => (n < 0 ? `-${-n}` : `+${n}`);
+  const r1one = n => (n === 1 ? "" : n === -1 ? "-" : `${n}`);
+  const r1ex = (terms, sp) => { let s = ""; for (const [k, v] of terms) { if (!k) continue; const mag = Math.abs(k) === 1 && v ? "" : String(Math.abs(k)); if (!s) s = (k < 0 ? "-" : "") + mag + v; else s += sp ? ` ${k < 0 ? "-" : "+"} ${mag}${v}` : `${k < 0 ? "-" : "+"}${mag}${v}`; } return s || "0"; };
+  const r1eq = (L, Rt) => { const out = new Set(); for (const a of [true, false]) for (const b of [true, false]) out.add(`${r1ex(L, a)}${b ? " = " : "="}${r1ex(Rt, a)}`); return [...out]; };
+  /* A number put into a curve's terms, shown as substituted: 2(3)^2 - 4(3) + 7. */
+  const r1sub = (terms, p) => terms.filter(([c]) => c).map(([c, k], i) => { const s = c < 0 ? "-" : i ? "+" : ""; const a = Math.abs(c); return k === 0 ? `${s}${a}` : `${s}${a === 1 ? "" : a}(${p})${k > 1 ? `^${k}` : ""}`; }).join("");
+  /* A curve, a point on it at x = p, and the working that finds the point and the tangent's gradient. */
+  function r1curve(R) {
+    let terms, p, m, y0;
+    do {
+      terms = R.int(0, 1) ? [[R.choice([1, -1, 2]), 3], [R.intExcept(-6, 6, 0), 1], [R.int(-5, 5), 0]] : [[R.choice([1, 2, 3, -1, -2]), 2], [R.intExcept(-6, 6, 0), 1], [R.int(-5, 8), 0]];
+      p = R.intExcept(-3, 3, 0); m = evalT(deriv(terms), p); y0 = evalT(terms, p);
+    } while (m === 0 || y0 === 0 || Math.abs(y0) > 40 || Math.abs(m) > 30);
+    const work = `<p>Find $y$ at the point: $y=${r1sub(terms, p)}$</p><p>$y=${y0}$, so the point is $(${p}, ${y0}).$</p>` +
+      `<p>Differentiate: $\\dfrac{dy}{dx}=${poly(deriv(terms))}$</p><p>At $x=${p}$: $\\dfrac{dy}{dx}=${r1sub(deriv(terms), p)}$</p><p>$=${m}$, so the tangent's gradient is $${m}.$</p>`;
+    return { terms, p, m, y0, curve: poly(terms), work };
+  }
+  /* The normal at (p, y0), when the tangent's gradient is m, written as x + my = k. */
+  const r1normal = ({ p, m, y0 }) => `<p>The normal is perpendicular to the tangent, so its gradient is $${r1fr(-1, m)}.$</p>` +
+    `<p>$y-${r1par(y0)}=${r1fr(-1, m)}(x-${r1par(p)})$</p><p>Multiply both sides by $${m}$: $${r1one(m)}(y-${r1par(y0)})=-(x-${r1par(p)})$</p>` +
+    `<p>Expand: $${r1ex([[m, "y"], [-m * y0, ""]])}=${r1ex([[-1, "x"], [p, ""]])}$</p><p>Move $x$ to the left, and the number to the right: $${r1ex([[1, "x"], [m, "y"]])}=${p}${r1sg(m * y0)}$</p>` +
+    `<p>$${r1ex([[1, "x"], [m, "y"]])}=${p + m * y0}$</p>`;
   const sgn = n => (n < 0 ? `- ${-n}` : `+ ${n}`);
   function term(coeff,p,first){ if(coeff===0)return ""; const s=coeff<0?"-":(first?"":"+"); const a=Math.abs(coeff);
     let body; if(p===0)body=`${a}`; else{const pw=p===1?"x":`x^{${p}}`; body=(a===1?"":a)+pw;} return `${s}${first?"":" "}${body}`; }
@@ -123,7 +150,15 @@
           "Up, then down: a <strong>maximum</strong> at $(-1,2).$",
           "<strong>Just before $x=1$,</strong> try $0$: $3(0)^2-3=-3$, negative.",
           "<strong>Just after,</strong> try $2$: $3(2)^2-3=9$, positive.",
-          "Down, then up: a <strong>minimum</strong> at $(1,-2).$"] }
+          "Down, then up: a <strong>minimum</strong> at $(1,-2).$"] },
+      { tag: "Normal",
+        problem: "<p>Find the equation of the normal to $y=x^2-4x+7$ at the point where $x=3$.</p>",
+        steps: ["The point: $y=(3)^2-4(3)+7=4$, so $(3, 4).$",
+          "$\\dfrac{dy}{dx}=2x-4$, so at $x=3$ the tangent's gradient is $2(3)-4=2.$",
+          "The normal's gradient is $-\\dfrac12$, because $2\\times\\left(-\\dfrac12\\right)=-1.$",
+          "$y-4=-\\dfrac12(x-3)$",
+          "Multiply both sides by $2$: $2y-8=-x+3$",
+          "$x+2y=11.$"] }
     ],
 
     practice: {
@@ -202,6 +237,21 @@
               prompt:`A curve has a stationary point at $x=${a}$ and no others nearby. $\\dfrac{dy}{dx}=${v1}$ at $x=${R.round(a-0.5,1)}$, and $\\dfrac{dy}{dx}=${v2}$ at $x=${R.round(a+0.5,1)}$. What is the nature of the stationary point?`,
               solution:`<p>Just before, the gradient is ${v1>0?"positive: the curve is going up":"negative: the curve is going down"}.</p><p>Just after, it is ${v2>0?"positive: going up":"negative: going down"}.</p><p>So it is a <strong>${right.toLowerCase()}</strong>.</p>`,
               hints:["Sketch a short line going up or down on each side of the point."] };
+          } },
+        { id: "da-m6", gen: (R) => {
+            const q = r1curve(R), { p, m, y0 } = q, c = y0 - m * p;
+            const neat = y0 < 0 || p < 0 ? `<p>$y${r1sg(-y0)}=${r1one(m)}(x${r1sg(-p)})$</p>` : "";
+            return { type:"short", answer:r1eq([[1, "y"]], [[m, "x"], [c, ""]]), placeholder:"y = mx + c", source:"Equation of a tangent",
+              prompt:`Find the equation of the tangent to the curve $y=${q.curve}$ at the point where $x=${p}.$ Give it in the form $y=mx+c.$`,
+              solution: q.work + `<p>$y-${r1par(y0)}=${r1one(m)}(x-${r1par(p)})$</p>${neat}<p>Expand: $y${r1sg(-y0)}=${r1ex([[m, "x"], [-m * p, ""]])}$</p><p>$y=${r1ex([[m, "x"], [-m * p, ""]])}${r1sg(y0)}$</p><p>$y=${r1ex([[m, "x"], [c, ""]])}$</p>`,
+              hints:["You need a point and a gradient. Put x into the curve for the point, and into the derivative for the gradient.", "Then use y − y₁ = m(x − x₁)."] };
+          } },
+        { id: "da-m7", gen: (R) => {
+            const q = r1curve(R), { p, m, y0 } = q, k = p + m * y0;
+            return { type:"short", answer:r1eq([[1, "x"], [m, "y"]], [[k, ""]]), placeholder:"x + ay = b", source:"Equation of a normal",
+              prompt:`Find the equation of the normal to the curve $y=${q.curve}$ at the point where $x=${p}.$ Give it in the form $x+ay=b.$`,
+              solution: q.work + r1normal(q),
+              hints:["The normal's gradient is −1 divided by the tangent's gradient.", "Multiply through to clear the fraction before you rearrange."] };
           } }
       ],
       hard: [
@@ -249,6 +299,22 @@
               prompt:`The curve $y=${y}$ has two stationary points. Use the sign of $\\dfrac{dy}{dx}$ on each side to find the $x$-coordinate of the <strong>${atMax?"maximum":"minimum"}</strong>.`,
               solution:`<p>$\\dfrac{dy}{dx}=${d}=0$ gives $x=${p}$ and $x=${q}.$</p><p>At $x=${p-1}$ the gradient is $${g(p-1)}$; at $x=${p+1}$ it is $${g(p+1)}$. Up then down: $x=${p}$ is a maximum.</p><p>At $x=${q+1}$ the gradient is $${g(q+1)}$. Down then up: $x=${q}$ is a minimum.</p><p>So the ${atMax?"maximum":"minimum"} is at $x=${x0}.$</p>`,
               hints:["Solve $\\dfrac{dy}{dx}=0$ first.", "Work out $\\dfrac{dy}{dx}$ a little before and a little after each answer."] };
+          } },
+        { id: "da-h7", gen: (R) => {
+            const q = r1curve(R), { p, m, y0 } = q, k = p + m * y0;
+            return { type:"numeric", answer:k, tol:0.001, placeholder:"x-coordinate of Q", source:"Where a normal meets the x-axis",
+              prompt:`The normal to the curve $y=${q.curve}$ at the point where $x=${p}$ meets the $x$-axis at $Q.$ Find the $x$-coordinate of $Q.$`,
+              solution: q.work + r1normal(q) + `<p>On the $x$-axis $y=0$: $x${r1sg(m)}(0)=${k}$</p><p>$x=${k}.$</p>` };
+          } },
+        { id: "da-h8", gen: (R) => {
+            let a, b, c, x0, k, d, y0;
+            do { a = R.choice([1, -1, 2, 3, -2]); b = R.intExcept(-6, 6, 0); c = R.int(-5, 8); x0 = R.intExcept(-3, 4, 0); k = 2 * a * x0 + b; y0 = a * x0 * x0 + b * x0 + c; d = R.intExcept(-5, 5, 0); }
+            while (k === 0 || d === y0 - k * x0);
+            const terms = [[a, 2], [b, 1], [c, 0]];
+            return { type:"short", answer:[`(${x0}, ${y0})`, `(${x0},${y0})`, `${x0}, ${y0}`, `x = ${x0}, y = ${y0}`], placeholder:"the point (x, y)", source:"Tangent parallel to a line",
+              prompt:`Find the coordinates of the point on the curve $y=${poly(terms)}$ where the tangent is parallel to the line $y=${r1ex([[k, "x"], [d, ""]])}.$`,
+              solution:`<p>Parallel lines have the same gradient, so the tangent's gradient is $${k}.$</p><p>$\\dfrac{dy}{dx}=${poly(deriv(terms))}$</p><p>$${poly(deriv(terms))}=${k}$</p><p>$${r1one(2 * a)}x=${k}${r1sg(-b)}$</p><p>$${r1one(2 * a)}x=${k - b}$</p><p>$x=${x0}$</p><p>$y=${r1sub(terms, x0)}$</p><p>$y=${y0}$</p><p>The point is $(${x0}, ${y0}).$</p>`,
+              hints:["Parallel lines have equal gradients. Make the derivative equal to the line's gradient."] };
           } }
       ],
       extension: [
@@ -278,6 +344,16 @@
               prompt:`The curve $y=${q===0?"":q}${neg?"-":q===0?"":"+"}(x-${p})^${n}$ has a stationary point at $x=${p}$, where $\\dfrac{d^2y}{dx^2}=0$ as well. What is its nature?`,
               solution:`<p>The second derivative cannot decide, so use the first: $\\dfrac{dy}{dx}=${s}${n}(x-${p})^${n-1}.$</p><p>At $x=${p-1}$ it is $${(neg?-1:1)*n*Math.pow(-1,n-1)}$; at $x=${p+1}$ it is $${(neg?-1:1)*n}.$</p><p>${n===3?"The sign does not change":neg?"Up, then down":"Down, then up"}: a <strong>${right.toLowerCase()}</strong>.</p>`,
               hints:["When $\\dfrac{d^2y}{dx^2}=0$, go back to the sign of $\\dfrac{dy}{dx}.$"] };
+          } },
+        { id: "da-x4", gen: (R) => {
+            const [a, p] = R.choice([[1, 1], [1, 2], [1, -1], [1, -2], [2, 1], [2, -1], [1, 4]]);
+            const m = 2 * a * p, y0 = a * p * p, X = -p - 1 / (2 * a * a * p);
+            return { type:"numeric", answer:R.round(X, 4), tol:0.01, placeholder:"x-coordinate of Q", source:"A normal meets the curve again",
+              prompt:`The normal to the curve $y=${r1one(a)}x^2$ at the point $(${p}, ${y0})$ meets the curve again at $Q.$ Find the $x$-coordinate of $Q.$`,
+              solution:`<p>$\\dfrac{dy}{dx}=${2 * a}x$, so at $x=${p}$ the tangent's gradient is $${2 * a}(${p})=${m}.$</p><p>The normal's gradient is $${r1fr(-1, m)}.$</p><p>The normal: $y-${y0}=${r1fr(-1, m)}(x-${r1par(p)})$</p>` +
+                `<p>Where it meets the curve, $y=${r1one(a)}x^2$: $${r1one(a)}x^2-${y0}=${r1fr(-1, m)}(x-${r1par(p)})$</p><p>The left side factorises: $${r1one(a)}(x${r1sg(-p)})(x${r1sg(p)})=${r1fr(-1, m)}(x${r1sg(-p)})$</p>` +
+                `<p>$x=${p}$ is the point we started from, so divide both sides by $(x${r1sg(-p)})$: $${r1one(a)}(x${r1sg(p)})=${r1fr(-1, m)}$</p><p>$x${r1sg(p)}=${r1fr(-1, m * a)}$</p><p>$x=${r1fr(-1, m * a)}${r1sg(-p)}$</p><p>$x=${R.fmt(X, 4)}.$</p>`,
+              hints:["Write the normal's equation, then put y = " + (a === 1 ? "" : a) + "x² into it.", "x = " + p + " is one answer. Divide by (x − " + p + ") to find the other."] };
           } }
       ]
     },
@@ -308,6 +384,14 @@
           return { type:"numeric", answer:val, tol:0.001, source:"CSEC-style · nature of a stationary point", placeholder:"the maximum value of y",
             prompt:`The curve $y=${y}$ has a maximum point and a minimum point. By considering the sign of $\\dfrac{dy}{dx}$ on each side, decide which is which, and state the $y$-coordinate of the maximum point.`,
             solution:`<p>$\\dfrac{dy}{dx}=3x^2-${3*p*p}=0\\Rightarrow x=\\pm${p}.$</p><p>Just before $x=-${p}$ the gradient is positive, and just after it is negative, so $x=-${p}$ gives the maximum.</p><p>$y=(-${p})^3-${3*p*p}(-${p})+${k}=${val}.$</p>` };
+        } },
+      { id: "da-pp5", gen: (R) => {
+          let k, b, p, m;
+          do { k = R.intExcept(-3, 4, 0); b = R.intExcept(-6, 6, 0); p = R.intExcept(-3, 3, 0); m = 2 * k * p + b; } while (m === 0);
+          const d = R.intExcept(-5, 5, 0), bx = `${b < 0 ? "-" : "+"}${Math.abs(b) === 1 ? "" : Math.abs(b)}x`, bn = `${b < 0 ? "-" : "+"}${Math.abs(b)}`;
+          return { type:"numeric", answer:k, tol:0.001, source:"CSEC-style · find a constant", placeholder:"k",
+            prompt:`The curve $y=kx^2${bx}$, where $k$ is a constant, has a tangent at the point where $x=${p}$ that is parallel to the line $y=${r1ex([[m, "x"], [d, ""]])}.$ Find the value of $k.$`,
+            solution:`<p>$\\dfrac{dy}{dx}=2kx${bn}$</p><p>At $x=${p}$: $\\dfrac{dy}{dx}=2k(${p})${bn}=${2 * p}k${bn}$</p><p>Parallel lines have the same gradient: $${2 * p}k${bn}=${m}$</p><p>$${2 * p}k=${m}${r1sg(-b)}$</p><p>$${2 * p}k=${m - b}$</p><p>$k=${k}$</p>` };
         } }
     ]
   };
