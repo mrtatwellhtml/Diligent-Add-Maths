@@ -4,6 +4,12 @@
    ============================================================ */
 (function () {
   const C = (window.DILIGENT_CONTENT = window.DILIGENT_CONTENT || {});
+  /* Round 2 helpers (syllabus check, December 2026) */
+  const r2par = n => (n < 0 ? `(${n})` : `${n}`);
+  const r2term = (n, v, first) => (n === 0 ? "" : `${n < 0 ? "-" : first ? "" : "+"}${Math.abs(n) === 1 && v ? "" : Math.abs(n)}${v}`);
+  const r2poly = (cs, v = "x") => { let s = ""; cs.forEach((n, i) => { const p = cs.length - 1 - i; s += r2term(n, p === 0 ? "" : p === 1 ? v : `${v}^${p}`, s === ""); }); return s || "0"; };
+  const r2money = v => (Math.round(v * 100) / 100).toFixed(2);
+  const r2usd = v => `$\\text{\\textdollar}${v}$`;
   /* Helpers for the questions added in round 1 of the syllabus check: a fraction in TeX, a number in
      brackets when negative, a signed term, a coefficient of 1 left out, and every spacing of an equation. */
   const r1gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
@@ -158,7 +164,20 @@
           "The normal's gradient is $-\\dfrac12$, because $2\\times\\left(-\\dfrac12\\right)=-1.$",
           "$y-4=-\\dfrac12(x-3)$",
           "Multiply both sides by $2$: $2y-8=-x+3$",
-          "$x+2y=11.$"] }
+          "$x+2y=11.$"] },
+      { tag: "Related rates",
+        problem: "<p>Air is pumped into a spherical balloon at $100$ cm³/s. Find the rate at which the radius increases when the radius is $5$ cm.</p>",
+        steps: ["$V=\\tfrac43\\pi r^3$",
+          "$\\dfrac{dV}{dr}=3\\times\\tfrac43\\pi r^2$",
+          "$=4\\pi r^2$",
+          "At $r=5$:",
+          "$\\dfrac{dV}{dr}=4\\pi(5)^2$",
+          "$=100\\pi$",
+          "Chain rule: $\\dfrac{dV}{dt}=\\dfrac{dV}{dr}\\times\\dfrac{dr}{dt}$",
+          "$100=100\\pi\\times\\dfrac{dr}{dt}$",
+          "$\\dfrac{dr}{dt}=\\dfrac{100}{100\\pi}$",
+          "$=\\dfrac{1}{\\pi}$",
+          "$\\approx0.318$ cm/s"] }
     ],
 
     practice: {
@@ -252,6 +271,13 @@
               prompt:`Find the equation of the normal to the curve $y=${q.curve}$ at the point where $x=${p}.$ Give it in the form $x+ay=b.$`,
               solution: q.work + r1normal(q),
               hints:["The normal's gradient is −1 divided by the tangent's gradient.", "Multiply through to clear the fraction before you rearrange."] };
+          } },
+        { id: "da-m8", gen: (R) => {
+            const g = R.choice([0.1, 0.2, 0.5, 1, 2, 3]), s = R.int(2, 10), k = 3 * s * s, ans = R.round(k * g, 4);
+            return { type:"numeric", answer:ans, tol:0.01, placeholder:"rate in cm³/s", source:"Related rates: a cube",
+              prompt:`Each edge of a cube grows at $${g}$ cm/s. Find the rate at which the volume of the cube increases when each edge is $${s}$ cm.`,
+              solution:`<p>$V=x^3$</p><p>$\\dfrac{dV}{dx}=3x^2$</p><p>Chain rule: $\\dfrac{dV}{dt}=\\dfrac{dV}{dx}\\times\\dfrac{dx}{dt}$</p><p>$\\dfrac{dV}{dt}=3(${s})^2\\times${g}$</p><p>$=3\\times${s * s}\\times${g}$</p><p>$=${k}\\times${g}$</p><p>$=${ans}$ cm³/s</p>`,
+              hints:["Write the volume in terms of the edge x, then differentiate.", "Multiply dV/dx by how fast the edge grows."] };
           } }
       ],
       hard: [
@@ -315,6 +341,20 @@
               prompt:`Find the coordinates of the point on the curve $y=${poly(terms)}$ where the tangent is parallel to the line $y=${r1ex([[k, "x"], [d, ""]])}.$`,
               solution:`<p>Parallel lines have the same gradient, so the tangent's gradient is $${k}.$</p><p>$\\dfrac{dy}{dx}=${poly(deriv(terms))}$</p><p>$${poly(deriv(terms))}=${k}$</p><p>$${r1one(2 * a)}x=${k}${r1sg(-b)}$</p><p>$${r1one(2 * a)}x=${k - b}$</p><p>$x=${x0}$</p><p>$y=${r1sub(terms, x0)}$</p><p>$y=${y0}$</p><p>The point is $(${x0}, ${y0}).$</p>`,
               hints:["Parallel lines have equal gradients. Make the derivative equal to the line's gradient."] };
+          } },
+        { id: "da-h9", gen: (R) => {
+            const g = R.choice([20, 40, 50, 60, 80, 100, 120, 150, 200]), s = R.int(2, 8), k = 4 * s * s, v = g / (k * Math.PI);
+            return { type:"numeric", answer:R.round(v, 4), tol:0.0006, placeholder:"rate in cm/s (3 d.p.)", source:"Related rates: a balloon",
+              prompt:`Air is pumped into a spherical balloon at $${g}$ cm³/s. Using $V=\\tfrac43\\pi r^3$, find the rate at which the radius increases when the radius is $${s}$ cm. Give your answer to 3 decimal places.`,
+              solution:`<p>$V=\\tfrac43\\pi r^3$</p><p>$\\dfrac{dV}{dr}=3\\times\\tfrac43\\pi r^2$</p><p>$=4\\pi r^2$</p><p>At $r=${s}$:</p><p>$\\dfrac{dV}{dr}=4\\pi(${s})^2$</p><p>$=${k}\\pi$</p><p>Chain rule: $\\dfrac{dV}{dt}=\\dfrac{dV}{dr}\\times\\dfrac{dr}{dt}$</p><p>$${g}=${k}\\pi\\times\\dfrac{dr}{dt}$</p><p>$\\dfrac{dr}{dt}=\\dfrac{${g}}{${k}\\pi}$</p><p>$\\approx${v.toFixed(3)}$ cm/s</p>`,
+              hints:["dV/dt is given. You want dr/dt.", "Find dV/dr at this radius, then divide."] };
+          } },
+        { id: "da-h10", gen: (R) => {
+            const g = R.choice([4, 6, 8, 10, 12, 15, 20, 30]), s = R.int(2, 10), k = 2 * s, v = g / (k * Math.PI);
+            return { type:"numeric", answer:R.round(v, 4), tol:0.0006, placeholder:"rate in cm/s (3 d.p.)", source:"Related rates: a spreading circle",
+              prompt:`The area of a circular oil slick increases at $${g}$ cm²/s. Using $A=\\pi r^2$, find the rate at which its radius increases when the radius is $${s}$ cm. Give your answer to 3 decimal places.`,
+              solution:`<p>$A=\\pi r^2$</p><p>$\\dfrac{dA}{dr}=2\\pi r$</p><p>At $r=${s}$:</p><p>$\\dfrac{dA}{dr}=2\\pi(${s})$</p><p>$=${k}\\pi$</p><p>Chain rule: $\\dfrac{dA}{dt}=\\dfrac{dA}{dr}\\times\\dfrac{dr}{dt}$</p><p>$${g}=${k}\\pi\\times\\dfrac{dr}{dt}$</p><p>$\\dfrac{dr}{dt}=\\dfrac{${g}}{${k}\\pi}$</p><p>$\\approx${v.toFixed(3)}$ cm/s</p>`,
+              hints:["The rate you are given goes on top when you divide."] };
           } }
       ],
       extension: [
@@ -354,6 +394,13 @@
                 `<p>Where it meets the curve, $y=${r1one(a)}x^2$: $${r1one(a)}x^2-${y0}=${r1fr(-1, m)}(x-${r1par(p)})$</p><p>The left side factorises: $${r1one(a)}(x${r1sg(-p)})(x${r1sg(p)})=${r1fr(-1, m)}(x${r1sg(-p)})$</p>` +
                 `<p>$x=${p}$ is the point we started from, so divide both sides by $(x${r1sg(-p)})$: $${r1one(a)}(x${r1sg(p)})=${r1fr(-1, m)}$</p><p>$x${r1sg(p)}=${r1fr(-1, m * a)}$</p><p>$x=${r1fr(-1, m * a)}${r1sg(-p)}$</p><p>$x=${R.fmt(X, 4)}.$</p>`,
               hints:["Write the normal's equation, then put y = " + (a === 1 ? "" : a) + "x² into it.", "x = " + p + " is one answer. Divide by (x − " + p + ") to find the other."] };
+          } },
+        { id: "da-x5", gen: (R) => {
+            const g = R.choice([5, 10, 12, 15, 20, 24, 30]), s = R.int(2, 8), k = s * s, v = 4 * g / (k * Math.PI);
+            return { type:"numeric", answer:R.round(v, 4), tol:0.0006, placeholder:"rate in cm/s (3 d.p.)", source:"Related rates: filling a cone",
+              prompt:`Water is poured into an upside-down cone at $${g}$ cm³/s. When the water is $h$ cm deep, its volume is $V=\\dfrac{\\pi h^3}{12}$ cm³. Find the rate at which the depth increases when the water is $${s}$ cm deep. Give your answer to 3 decimal places.`,
+              solution:`<p>$V=\\dfrac{\\pi h^3}{12}$</p><p>$\\dfrac{dV}{dh}=\\dfrac{3\\pi h^2}{12}$</p><p>$=\\dfrac{\\pi h^2}{4}$</p><p>At $h=${s}$:</p><p>$\\dfrac{dV}{dh}=\\dfrac{\\pi(${s})^2}{4}$</p><p>$=\\dfrac{${k}\\pi}{4}$</p><p>Chain rule: $\\dfrac{dV}{dt}=\\dfrac{dV}{dh}\\times\\dfrac{dh}{dt}$</p><p>$${g}=\\dfrac{${k}\\pi}{4}\\times\\dfrac{dh}{dt}$</p><p>$\\dfrac{dh}{dt}=\\dfrac{4\\times${g}}{${k}\\pi}$</p><p>$=\\dfrac{${4 * g}}{${k}\\pi}$</p><p>$\\approx${v.toFixed(3)}$ cm/s</p>`,
+              hints:["Differentiate V with respect to h.", "As the cone gets wider, the same flow raises the water more slowly."] };
           } }
       ]
     },
@@ -392,6 +439,13 @@
           return { type:"numeric", answer:k, tol:0.001, source:"CSEC-style · find a constant", placeholder:"k",
             prompt:`The curve $y=kx^2${bx}$, where $k$ is a constant, has a tangent at the point where $x=${p}$ that is parallel to the line $y=${r1ex([[m, "x"], [d, ""]])}.$ Find the value of $k.$`,
             solution:`<p>$\\dfrac{dy}{dx}=2kx${bn}$</p><p>At $x=${p}$: $\\dfrac{dy}{dx}=2k(${p})${bn}=${2 * p}k${bn}$</p><p>Parallel lines have the same gradient: $${2 * p}k${bn}=${m}$</p><p>$${2 * p}k=${m}${r1sg(-b)}$</p><p>$${2 * p}k=${m - b}$</p><p>$k=${k}$</p>` };
+        } },
+      { id: "da-pp6", gen: (R) => {
+          const g = R.choice([0.5, 1, 2, 3, 4]), s = R.int(2, 10), k = R.round(8 * s * g, 4);
+          return { type:"numeric", answer:R.round(k * Math.PI, 5), tol:0.01, source:"CSEC-style · related rates", placeholder:"in terms of pi, e.g. 48pi",
+            prompt:`The radius of a sphere increases at $${g}$ cm/s. Using $S=4\\pi r^2$, find the rate at which its surface area increases when the radius is $${s}$ cm. Leave your answer in terms of $\\pi.$`,
+            solution:`<p>$S=4\\pi r^2$</p><p>$\\dfrac{dS}{dr}=8\\pi r$</p><p>Chain rule: $\\dfrac{dS}{dt}=\\dfrac{dS}{dr}\\times\\dfrac{dr}{dt}$</p><p>$\\dfrac{dS}{dt}=8\\pi(${s})\\times${g}$</p><p>$=${8 * s}\\pi\\times${g}$</p><p>$=${k}\\pi$ cm²/s</p>`,
+            hints:["Differentiate S with respect to r, then multiply by dr/dt."] };
         } }
     ]
   };

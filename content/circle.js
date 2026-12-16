@@ -3,6 +3,57 @@
    ============================================================ */
 (function () {
   const C = (window.DILIGENT_CONTENT = window.DILIGENT_CONTENT || {});
+  /* Round 2 helpers (syllabus check, December 2026) */
+  const r2par = n => (n < 0 ? `(${n})` : `${n}`);
+  const r2term = (n, v, first) => (n === 0 ? "" : `${n < 0 ? "-" : first ? "" : "+"}${Math.abs(n) === 1 && v ? "" : Math.abs(n)}${v}`);
+  const r2poly = (cs, v = "x") => { let s = ""; cs.forEach((n, i) => { const p = cs.length - 1 - i; s += r2term(n, p === 0 ? "" : p === 1 ? v : `${v}^${p}`, s === ""); }); return s || "0"; };
+  const r2money = v => (Math.round(v * 100) / 100).toFixed(2);
+  const r2usd = v => `$\\text{\\textdollar}${v}$`;
+  const r2br = (h, v) => (h === 0 ? v : `(${v}${h > 0 ? "-" : "+"}${Math.abs(h)})`);
+  const r2root = x => (x === 0 ? "x" : `(x${x > 0 ? "-" : "+"}${Math.abs(x)})`);
+  const r2rims = {};
+  [10, 13, 20, 25].forEach(R2 => { r2rims[R2] = []; for (let x = -5; x <= 5; x++) for (let y = -5; y <= 5; y++) if (x * x + y * y === R2) r2rims[R2].push([x, y]); });
+  /* A circle and a sloping line that cross at two whole-number points. */
+  function r2cross(R, origin) {
+    for (;;) {
+      const R2 = R.choice([10, 13, 20, 25]), rim = r2rims[R2], h = origin ? 0 : R.int(-4, 4), k = origin ? 0 : R.int(-4, 4);
+      const u = R.choice(rim), v = R.choice(rim);
+      if (u[0] >= v[0] || (!origin && h === 0 && k === 0)) continue;
+      const m = (v[1] - u[1]) / (v[0] - u[0]);
+      if (!Number.isInteger(m) || m === 0 || Math.abs(m) > 3) continue;
+      const p = [h + u[0], k + u[1]], q = [h + v[0], k + v[1]], c = p[1] - m * p[0];
+      if (c !== 0) return { R2, h, k, m, c, p, q };
+    }
+  }
+  /* The working once the quadratic Ax² + Bx + C = 0 is reached. */
+  function r2tail(o, A, B, C) {
+    const { m, c, p, q } = o, out = [`<p>$${r2poly([A, B, C])}=0$</p>`];
+    if (A > 1) out.push(`<p>Divide by $${A}$:</p><p>$${r2poly([1, B / A, C / A])}=0$</p>`);
+    const at = x => (m === 1 ? r2par(x) : m === -1 ? `-${r2par(x)}` : `${m}(${x})`);
+    out.push(`<p>$${r2root(p[0])}${r2root(q[0])}=0$</p>`, `<p>$x=${p[0]}$ or $x=${q[0]}$</p>`,
+      `<p>Put each $x$ into the line:</p><p>$y=${at(p[0])}${r2term(c, "")}$ or $y=${at(q[0])}${r2term(c, "")}$</p>`,
+      `<p>$y=${p[1]}$ or $y=${q[1]}$</p>`, `<p>The points are $(${p[0]}, ${p[1]})$ and $(${q[0]}, ${q[1]}).$</p>`);
+    return out.join("");
+  }
+  /* Line into (x − h)² + (y − k)² = r². */
+  function r2solve(o) {
+    const { h, k, m, c, R2 } = o, d = c - k, X = `${r2br(h, "x")}^2`, line = r2poly([m, c]);
+    const out = [`<p>Replace $y$ by $${line}$ in the circle.</p>`];
+    if (k !== 0) out.push(`<p>$${X}+(${line}${r2term(-k, "")})^2=${R2}$</p>`);
+    out.push(`<p>$${X}+(${r2poly([m, d])})^2=${R2}$</p>`, `<p>$${r2poly([1, -2 * h, h * h])}+${r2poly([m * m, 2 * m * d, d * d])}=${R2}$</p>`,
+      `<p>$${r2poly([1, -2 * h, h * h])}+${r2poly([m * m, 2 * m * d, d * d])}-${R2}=0$</p>`);
+    return out.join("") + r2tail(o, 1 + m * m, -2 * h + 2 * m * d, h * h + d * d - R2);
+  }
+  /* Line into x² + y² + Dx + Ey + F = 0. */
+  const r2general = o => `x^2+y^2${r2term(-2 * o.h, "x")}${r2term(-2 * o.k, "y")}${r2term(o.h * o.h + o.k * o.k - o.R2, "")}=0`;
+  function r2solveG(o) {
+    const { h, k, m, c, R2 } = o, D = -2 * h, E = -2 * k, F = h * h + k * k - R2, line = r2poly([m, c]);
+    const Ey = E === 0 ? "" : `${E < 0 ? "-" : "+"}${Math.abs(E) === 1 ? "" : Math.abs(E)}(${line})`;
+    return `<p>Replace $y$ by $${line}$ everywhere in the circle.</p><p>$x^2+(${line})^2${r2term(D, "x")}${Ey}${r2term(F, "")}=0$</p>` +
+      `<p>$x^2+${r2poly([m * m, 2 * m * c, c * c])}${r2term(D, "x")}${r2term(E * m, "x")}${r2term(E * c, "")}${r2term(F, "")}=0$</p>` +
+      r2tail(o, 1 + m * m, 2 * m * c + D + E * m, c * c + E * c + F);
+  }
+  const r2pts = (P, Q) => { const out = new Set(); for (const [a, b] of [[P, Q], [Q, P]]) for (const f of [t => `(${t[0]}, ${t[1]})`, t => `(${t[0]},${t[1]})`]) for (const sep of [" and ", ", ", ","]) out.add(f(a) + sep + f(b)); return [...out]; };
   /* Helpers for the questions added in round 1 of the syllabus check: a fraction in TeX, a number in
      brackets when negative, a signed term, a coefficient of 1 left out, and every spacing of an equation. */
   const r1gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
@@ -116,7 +167,20 @@
           "The tangent is perpendicular to it, so its gradient is $-\\dfrac34.$",
           "$y-5=-\\dfrac34(x-5)$",
           "Multiply both sides by $4$: $4y-20=-3x+15$",
-          "$3x+4y=35.$"] }
+          "$3x+4y=35.$"] },
+      { tag: "A line meets a circle",
+        problem: "<p>Find where the line $y=x-4$ meets the circle $(x-2)^2+(y+1)^2=25.$</p>",
+        steps: ["$(x-2)^2+(x-4+1)^2=25$",
+          "$(x-2)^2+(x-3)^2=25$",
+          "$x^2-4x+4+x^2-6x+9=25$",
+          "$x^2-4x+4+x^2-6x+9-25=0$",
+          "$2x^2-10x-12=0$",
+          "$x^2-5x-6=0$",
+          "$(x-6)(x+1)=0$",
+          "$x=6$ or $x=-1$",
+          "$y=6-4$ or $y=-1-4$",
+          "$y=2$ or $y=-5$",
+          "The points are $(6, 2)$ and $(-1, -5).$"] }
     ],
 
     practice: {
@@ -172,6 +236,13 @@
             return { type:"mcq", options, answer, source:"Point on a circle",
               prompt:`Does the point $${pt(x0,y)}$ lie on the circle with centre $${pt(a,b)}$ and radius $${r}$?`,
               solution:`<p>Distance$^2=(${x0}-${a})^2+(${y}-${b})^2=${(x0-a)**2+(y-b)**2}$; $r^2=${r*r}$. So the point ${isOn?"lies on":"does not lie on"} the circle.</p>` };
+          } },
+        { id: "ci-m4", gen: (R) => {
+            const o = r2cross(R, true);
+            return { type:"short", answer:r2pts(o.p, o.q), placeholder:"e.g. (1, 3) and (-3, -1)", source:"A sloping line meets a circle",
+              prompt:`Find the points where the line $y=${r2poly([o.m, o.c])}$ meets the circle $x^2+y^2=${o.R2}.$`,
+              solution:r2solve(o),
+              hints:["Replace y in the circle by the line.", "Find each y from the line, not from the circle."] };
           } }
       ],
       hard: [
@@ -212,6 +283,20 @@
                 `<p>Multiply both sides by $${dx}$: $${dx}(y-${r1par(y0)})=${dy}(x-${r1par(x0)})$</p><p>Expand: $${r1ex([[dx, "y"], [-dx * y0, ""]])}=${r1ex([[dy, "x"], [-dy * x0, ""]])}$</p>` +
                 `<p>Collect $x$ and $y$ on the left: $${r1ex([[dy, "x"], [-dx, "y"]])}=${dy * x0}${r1sg(-dx * y0)}$</p><p>$${r1ex([[dy, "x"], [-dx, "y"]])}=${dy * x0 - dx * y0}$</p>` + L.tidy,
               hints:["The normal to a circle always passes through the centre."] };
+          } },
+        { id: "ci-h6", gen: (R) => {
+            const o = r2cross(R, false);
+            return { type:"short", answer:r2pts(o.p, o.q), placeholder:"e.g. (6, 2) and (-1, -5)", source:"Line meets a circle off the origin",
+              prompt:`Find the points where the line $y=${r2poly([o.m, o.c])}$ meets the circle $${r2br(o.h, "x")}^2+${r2br(o.k, "y")}^2=${o.R2}.$`,
+              solution:r2solve(o),
+              hints:["Keep the bracket when you replace y: (line − k) is squared as a whole.", "Expand both brackets, make one side zero, then factorise."] };
+          } },
+        { id: "ci-h7", gen: (R) => {
+            const o = r2cross(R, false);
+            return { type:"short", answer:r2pts(o.p, o.q), placeholder:"e.g. (6, 2) and (-1, -5)", source:"Line meets a circle in general form",
+              prompt:`Find the points where the line $y=${r2poly([o.m, o.c])}$ meets the circle $${r2general(o)}.$`,
+              solution:r2solveG(o),
+              hints:["Replace every y in the circle, including the one on its own.", "Collect like terms into one quadratic in x."] };
           } }
       ],
       extension: [
@@ -232,6 +317,18 @@
             return { type:"numeric", answer:R.round(c,4), tol:0.02, placeholder:"y-intercept of tangent", source:"Tangent equation",
               prompt:`Find the $y$-intercept of the tangent to the circle (centre $${pt(a,b)}$) at the point $${pt(x0,y0)}$.`,
               solution:`<p>Tangent gradient $=${frac(-dx,dy)}$; $y-${y0}=${frac(-dx,dy)}(x-${x0})$, so the $y$-intercept is $${R.fmt(R.round(c,4),4)}.$</p>` };
+          } },
+        { id: "ci-x3", gen: (R) => {
+            const m = R.choice([1, 2, 3, -1, -2]), t = R.choice([1, 2]), A = 1 + m * m, R2 = A * t * t, ct = A * t;
+            const kind = R.choice(["two", "one", "none"]), s = R.choice([1, -1]);
+            const c = s * (kind === "one" ? ct : kind === "two" ? ct - R.int(1, Math.min(3, ct - 1)) : ct + R.int(1, 3));
+            const B = 2 * m * c, C = c * c - R2, D = B * B - 4 * A * C;
+            const label = { two: "It crosses the circle at two points", one: "It touches the circle at one point (a tangent)", none: "It does not meet the circle" };
+            const { options, answer } = R.mc(label[kind], Object.keys(label).filter(x => x !== kind).map(x => label[x]));
+            return { type:"mcq", options, answer, source:"Cross, touch or miss?",
+              prompt:`How does the line $y=${r2poly([m, c])}$ meet the circle $x^2+y^2=${R2}$?`,
+              solution:`<p>Replace $y$ in the circle by the line.</p><p>$x^2+(${r2poly([m, c])})^2=${R2}$</p><p>$x^2+${r2poly([m * m, 2 * m * c, c * c])}=${R2}$</p><p>$x^2+${r2poly([m * m, 2 * m * c, c * c])}-${R2}=0$</p><p>$${r2poly([A, B, C])}=0$</p><p>Discriminant: $b^2-4ac=(${B})^2-4(${A})(${C})$</p><p>$=${B * B}-${r2par(4 * A * C)}$</p><p>$=${D}$</p><p>${D > 0 ? "It is positive, so the line crosses the circle at two points." : D === 0 ? "It is zero, so the line touches the circle at one point: it is a tangent." : "It is negative, so the line does not meet the circle."}</p>`,
+              hints:["Substitute the line into the circle to get a quadratic in x.", "The discriminant says how many times they meet."] };
           } }
       ]
     },
@@ -262,6 +359,13 @@
             prompt:`The point $P(${P.x0}, ${P.y0})$ lies on the circle $${r1ex([[1, "x^2"], [1, "y^2"], [-2 * a, "x"], [-2 * b, "y"], [c, ""]])}=0.$ Find the equation of the tangent to the circle at $P$, ${r1form}.`,
             solution:`<p>Compare with $x^2+y^2+2gx+2fy+c=0$: $2g=${-2 * a}$, so $g=${-a}$, and $2f=${-2 * b}$, so $f=${-b}.$</p><p>The centre is $(-g, -f)=(${a}, ${b}).$</p>` + T.work,
             hints:["Find the centre first: it is (−g, −f).", "The tangent is perpendicular to the radius to P."] };
+        } },
+      { id: "ci-pp5", gen: (R) => {
+          const o = r2cross(R, false), dx = o.q[0] - o.p[0], dy = o.q[1] - o.p[1], L = Math.hypot(dx, dy);
+          return { type:"numeric", answer:R.round(L, 4), tol:0.01, source:"CSEC-style · line and circle", placeholder:"length (2 d.p.)",
+            prompt:`The line $y=${r2poly([o.m, o.c])}$ cuts the circle $${r2br(o.h, "x")}^2+${r2br(o.k, "y")}^2=${o.R2}$ at $P$ and $Q.$ Find the length of the chord $PQ$, correct to 2 decimal places.`,
+            solution:r2solve(o) + `<p>$PQ=\\sqrt{(${o.q[0]}-${r2par(o.p[0])})^2+(${o.q[1]}-${r2par(o.p[1])})^2}$</p><p>$=\\sqrt{${r2par(dx)}^2+${r2par(dy)}^2}$</p><p>$=\\sqrt{${dx * dx}+${dy * dy}}$</p><p>$=\\sqrt{${dx * dx + dy * dy}}$</p><p>$\\approx${L.toFixed(2)}$</p>`,
+            hints:["Find the two points first.", "Then use the distance between two points."] };
         } }
     ]
   };

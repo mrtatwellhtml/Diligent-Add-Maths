@@ -3,6 +3,20 @@
    ============================================================ */
 (function () {
   const C = (window.DILIGENT_CONTENT = window.DILIGENT_CONTENT || {});
+  /* Round 2 helpers (syllabus check, December 2026) */
+  const r2par = n => (n < 0 ? `(${n})` : `${n}`);
+  const r2term = (n, v, first) => (n === 0 ? "" : `${n < 0 ? "-" : first ? "" : "+"}${Math.abs(n) === 1 && v ? "" : Math.abs(n)}${v}`);
+  const r2poly = (cs, v = "x") => { let s = ""; cs.forEach((n, i) => { const p = cs.length - 1 - i; s += r2term(n, p === 0 ? "" : p === 1 ? v : `${v}^${p}`, s === ""); }); return s || "0"; };
+  const r2money = v => (Math.round(v * 100) / 100).toFixed(2);
+  const r2usd = v => `$\\text{\\textdollar}${v}$`;
+  const r2ij = (x, y) => (x || y ? `${r2term(x, "\\mathbf{i}", true)}${r2term(y, "\\mathbf{j}", !x)}` : "\\mathbf{0}");
+  const r2col = (x, y) => `\\begin{pmatrix}${x}\\\\${y}\\end{pmatrix}`;
+  /* Every way a student might type the vector x i + y j. */
+  const r2vecAns = (x, y) => {
+    const t = r2ij(x, y).replace(/\\mathbf\{(\w)\}/g, "$1");
+    return [...new Set([`(${x}, ${y})`, `(${x},${y})`, `${x}, ${y}`, `${x},${y}`, t, t.replace(/(.)([+-])/g, "$1 $2 "), r2col(x, y)])];
+  };
+  const r2nz = R => R.intExcept(-5, 5, 0);
   const sgn = n => (n < 0 ? `- ${-n}` : `+ ${n}`);
   const vec = (a,b) => `\\begin{pmatrix}${a}\\\\${b}\\end{pmatrix}`;
   const ij = (a,b) => `${a===1?'':a===-1?'-':a}\\mathbf{i} ${sgn(b)}\\mathbf{j}`;
@@ -49,7 +63,8 @@
       { heading: "1. Components, addition, scaling",
         html:
           "<p>With $\\mathbf{a}=\\begin{pmatrix}x_1\\\\y_1\\end{pmatrix}$ and $\\mathbf{b}=\\begin{pmatrix}x_2\\\\y_2\\end{pmatrix}$:</p>" +
-          "<div class='formula'>$\\mathbf{a}+\\mathbf{b}=\\begin{pmatrix}x_1+x_2\\\\y_1+y_2\\end{pmatrix},\\qquad k\\mathbf{a}=\\begin{pmatrix}kx_1\\\\ky_1\\end{pmatrix}$</div>" },
+          "<div class='formula'>$\\mathbf{a}+\\mathbf{b}=\\begin{pmatrix}x_1+x_2\\\\y_1+y_2\\end{pmatrix},\\qquad k\\mathbf{a}=\\begin{pmatrix}kx_1\\\\ky_1\\end{pmatrix}$</div>" +
+          "<p>Subtract the same way, part by part: $\\mathbf{a}-\\mathbf{b}=\\begin{pmatrix}x_1-x_2\\\\y_1-y_2\\end{pmatrix}.$ For $3\\mathbf{a}-2\\mathbf{b}$, multiply first, then subtract. In $\\mathbf{i}, \\mathbf{j}$ form, work with the $\\mathbf{i}$ parts and the $\\mathbf{j}$ parts separately.</p>" },
       { heading: "2. Magnitude and unit vectors",
         html:
           "<div class='formula'>$|\\mathbf{a}|=\\sqrt{x^2+y^2}$</div>" +
@@ -105,7 +120,15 @@
         steps: ["Magnitude: $|\\mathbf{v}|=\\sqrt{(-3)^2+3^2}=\\sqrt{18}=3\\sqrt2.$",
           "It points left and up, so it is in quadrant 2.",
           "Basic angle: $\\tan\\alpha=\\dfrac33=1$, so $\\alpha=45^\\circ.$",
-          "Direction: $180^\\circ-45^\\circ=135^\\circ$ from the positive $x$-axis."] }
+          "Direction: $180^\\circ-45^\\circ=135^\\circ$ from the positive $x$-axis."] },
+      { tag: "Combining vectors",
+        problem: "<p>$\\mathbf{a}=3\\mathbf{i}-\\mathbf{j}$ and $\\mathbf{b}=-2\\mathbf{i}+4\\mathbf{j}.$ Find $3\\mathbf{a}-2\\mathbf{b}$ in both forms.</p>",
+        steps: ["$3\\mathbf{a}-2\\mathbf{b}=3(3\\mathbf{i}-\\mathbf{j})-2(-2\\mathbf{i}+4\\mathbf{j})$",
+          "$=9\\mathbf{i}-3\\mathbf{j}-(-4\\mathbf{i}+8\\mathbf{j})$",
+          "$=9\\mathbf{i}-3\\mathbf{j}+4\\mathbf{i}-8\\mathbf{j}$",
+          "$=(9+4)\\mathbf{i}+(-3-8)\\mathbf{j}$",
+          "$=13\\mathbf{i}-11\\mathbf{j}$",
+          "As a column: $\\begin{pmatrix}13\\\\-11\\end{pmatrix}$"] }
     ],
 
     practice: {
@@ -148,6 +171,21 @@
             return { type:"numeric", answer:p, tol:0.001, placeholder:"value of p", source:"Equal vectors",
               prompt:`The vectors $\\begin{pmatrix}${k}p+${c}\\\\${y}\\end{pmatrix}$ and $\\begin{pmatrix}${rhs}\\\\${y}\\end{pmatrix}$ are equal. Find $p$.`,
               solution:`<p>Equal vectors have equal components, so $${k}p+${c}=${rhs}.$</p><p>$${k}p=${rhs-c}\\Rightarrow p=${p}.$</p>` };
+          } },
+        { id: "v-e7", gen: (R) => {
+            const a1 = r2nz(R), a2 = r2nz(R), b1 = r2nz(R), b2 = r2nz(R), x = a1 - b1, y = a2 - b2;
+            return { type:"short", answer:r2vecAns(x, y), placeholder:"e.g. (3, -2)", source:"Subtract vectors",
+              prompt:`$\\mathbf{a}=${r2col(a1, a2)}$ and $\\mathbf{b}=${r2col(b1, b2)}.$ Find $\\mathbf{a}-\\mathbf{b}.$`,
+              solution:`<p>Subtract part by part: top from top, bottom from bottom.</p><p>$\\mathbf{a}-\\mathbf{b}=\\begin{pmatrix}${a1}-${r2par(b1)}\\\\${a2}-${r2par(b2)}\\end{pmatrix}$</p><p>$=${r2col(x, y)}$</p>`,
+              hints:["Take the top of b from the top of a, and the bottom from the bottom.", "Taking away a negative adds."] };
+          } },
+        { id: "v-e8", gen: (R) => {
+            let x, y; do { x = R.intExcept(-7, 7, 0); y = R.intExcept(-7, 7, 0); } while (Math.abs(x) === Math.abs(y));
+            const { options, answer } = R.mc(`$${r2ij(x, y)}$`, [r2ij(y, x), r2ij(-x, y), r2ij(x, -y)].map(w => `$${w}$`));
+            return { type:"mcq", options, answer, source:"Column to i, j",
+              prompt:`Write $${r2col(x, y)}$ in the form $x\\mathbf{i}+y\\mathbf{j}.$`,
+              solution:`<p>The top number is the $\\mathbf{i}$ part (across) and the bottom number is the $\\mathbf{j}$ part (up).</p><p>$${r2col(x, y)}=${r2ij(x, y)}$</p>`,
+              hints:["Top number with i, bottom number with j."] };
           } }
       ],
       medium: [
@@ -189,6 +227,24 @@
               prompt:`Find the angle that $\\mathbf{v}=${x===1?"":x}\\mathbf{i}+${y===1?"":y}\\mathbf{j}$ makes with the positive $x$-axis (1 d.p.).`,
               solution:`<p>Both components are positive, so the angle is acute.</p><p>$\\tan\\theta=\\dfrac{${y}}{${x}}\\Rightarrow\\theta=${R.fmt(R.round(th,1),1)}^\\circ.$</p>`,
               hints:["Sketch the vector as a right-angled triangle.", "The $\\mathbf{j}$ part is opposite the angle and the $\\mathbf{i}$ part is adjacent."] };
+          } },
+        { id: "v-m6", gen: (R) => {
+            const p = R.int(2, 4), q = R.int(2, 4), a1 = r2nz(R), a2 = r2nz(R), b1 = r2nz(R), b2 = r2nz(R), x = p * a1 - q * b1, y = p * a2 - q * b2;
+            return { type:"short", answer:r2vecAns(x, y), placeholder:"e.g. (13, -11)", source:"Multiples, then subtract",
+              prompt:`$\\mathbf{a}=${r2col(a1, a2)}$ and $\\mathbf{b}=${r2col(b1, b2)}.$ Find $${p}\\mathbf{a}-${q}\\mathbf{b}.$`,
+              solution:`<p>Multiply each vector first.</p><p>$${p}\\mathbf{a}=\\begin{pmatrix}${p}\\times${r2par(a1)}\\\\${p}\\times${r2par(a2)}\\end{pmatrix}$</p><p>$=${r2col(p * a1, p * a2)}$</p>` +
+                `<p>$${q}\\mathbf{b}=\\begin{pmatrix}${q}\\times${r2par(b1)}\\\\${q}\\times${r2par(b2)}\\end{pmatrix}$</p><p>$=${r2col(q * b1, q * b2)}$</p>` +
+                `<p>Then subtract, part by part.</p><p>$${p}\\mathbf{a}-${q}\\mathbf{b}=\\begin{pmatrix}${p * a1}-${r2par(q * b1)}\\\\${p * a2}-${r2par(q * b2)}\\end{pmatrix}$</p><p>$=${r2col(x, y)}$</p>`,
+              hints:["Multiply both parts of each vector by its number.", "Then subtract top from top and bottom from bottom."] };
+          } },
+        { id: "v-m7", gen: (R) => {
+            const p = R.int(2, 4), q = R.choice([-3, -2, 2, 3]), a1 = r2nz(R), a2 = r2nz(R), b1 = r2nz(R), b2 = r2nz(R), x = p * a1 + q * b1, y = p * a2 + q * b2;
+            const E = `${p}\\mathbf{a}${r2term(q, "\\mathbf{b}")}`, s = q < 0 ? "-" : "+", Q = Math.abs(q);
+            return { type:"short", answer:r2vecAns(x, y), placeholder:"e.g. 13i - 11j", source:"Combine vectors in i, j form",
+              prompt:`$\\mathbf{a}=${r2ij(a1, a2)}$ and $\\mathbf{b}=${r2ij(b1, b2)}.$ Find $${E}$ in the form $x\\mathbf{i}+y\\mathbf{j}.$`,
+              solution:`<p>$${E}=${p}(${r2ij(a1, a2)})${s}${Q}(${r2ij(b1, b2)})$</p><p>$=${r2ij(p * a1, p * a2)}${s}(${r2ij(Q * b1, Q * b2)})$</p><p>$=${r2ij(p * a1, p * a2)}${r2term(q * b1, "\\mathbf{i}")}${r2term(q * b2, "\\mathbf{j}")}$</p>` +
+                `<p>$=(${p * a1}${r2term(q * b1, "")})\\mathbf{i}+(${p * a2}${r2term(q * b2, "")})\\mathbf{j}$</p><p>$=${r2ij(x, y)}$</p>`,
+              hints:["Multiply out each bracket.", "Collect the i parts and the j parts separately."] };
           } }
       ],
       hard: [
@@ -231,6 +287,16 @@
               prompt:`The vector $\\mathbf{w}$ has magnitude $${k*c}$ and is in the same direction as $${a}\\mathbf{i}${neg?"-":"+"}${b}\\mathbf{j}$. Find the $\\mathbf{j}$ component of $\\mathbf{w}$.`,
               solution:`<p>Length of the given vector: $\\sqrt{${a}^2+${b}^2}=${c}.$</p><p>Unit vector: $\\dfrac{1}{${c}}(${a}\\mathbf{i}${neg?"-":"+"}${b}\\mathbf{j}).$</p><p>Multiply by $${k*c}$: $\\mathbf{w}=${k*a}\\mathbf{i}${neg?"-":"+"}${k*b}\\mathbf{j}.$</p><p>The $\\mathbf{j}$ component is $${neg?"-":""}${k*b}.$</p>`,
               hints:["Make a unit vector first.", "Then multiply it by the length you want."] };
+          } },
+        { id: "v-h6", gen: (R) => {
+            let p, q, a1, a2, b1, b2, x, y;
+            do { p = R.int(2, 3); q = R.int(2, 3); a1 = R.intExcept(-4, 4, 0); a2 = R.intExcept(-4, 4, 0); b1 = R.intExcept(-4, 4, 0); b2 = R.intExcept(-4, 4, 0); x = p * a1 - q * b1; y = p * a2 - q * b2; } while (!x || !y);
+            const L = Math.hypot(x, y), E = `${p}\\mathbf{a}-${q}\\mathbf{b}`;
+            return { type:"numeric", answer:R.round(L, 4), tol:0.01, placeholder:"length (2 d.p.)", source:"Length of a combination",
+              prompt:`$\\mathbf{a}=${r2col(a1, a2)}$ and $\\mathbf{b}=${r2col(b1, b2)}.$ Find $|${E}|$, correct to 2 decimal places.`,
+              solution:`<p>$${E}=\\begin{pmatrix}${p}(${a1})-${q}(${b1})\\\\${p}(${a2})-${q}(${b2})\\end{pmatrix}$</p><p>$=\\begin{pmatrix}${p * a1}-${r2par(q * b1)}\\\\${p * a2}-${r2par(q * b2)}\\end{pmatrix}$</p><p>$=${r2col(x, y)}$</p>` +
+                `<p>$|${E}|=\\sqrt{${r2par(x)}^2+${r2par(y)}^2}$</p><p>$=\\sqrt{${x * x}+${y * y}}$</p><p>$=\\sqrt{${x * x + y * y}}$</p><p>$\\approx${L.toFixed(2)}$</p>`,
+              hints:["Find the vector first.", "Its length is the square root of (across² + up²)."] };
           } }
       ],
       extension: [
@@ -283,6 +349,15 @@
             prompt:`$A(${ax},${ay})$, $B(${B[0]},${B[1]})$ and $D(${D[0]},${D[1]})$ are three corners of the parallelogram $ABCD$. Use equal vectors to find the coordinates of $C$.`,
             solution:`<p>In a parallelogram $\\overrightarrow{AB}=\\overrightarrow{DC}.$</p><p>$\\overrightarrow{AB}=\\begin{pmatrix}${dx}\\\\${dy}\\end{pmatrix}.$</p><p>Start at $D$ and move by the same vector: $C$ is $(${D[0]}+${dx},\\ ${D[1]}+${dy})$, which is $(${C[0]},${C[1]}).$</p>`,
             hints:["Going round the shape in order, $AB$ and $DC$ are parallel and point the same way."] };
+        } },
+      { id: "v-pp5", gen: (R) => {
+          const [ux, uy, m] = R.choice([[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10], [5, 12, 13], [12, 5, 13]]);
+          const dx = R.choice([1, -1]) * ux, dy = R.choice([1, -1]) * uy, a1 = r2nz(R), a2 = r2nz(R), b1 = a1 + dx, b2 = a2 + dy;
+          return { type:"numeric", answer:m, tol:0.001, source:"CSEC-style · position vectors", placeholder:"the length",
+            prompt:`Relative to an origin $O$, $\\overrightarrow{OA}=${r2ij(a1, a2)}$ and $\\overrightarrow{OB}=${r2ij(b1, b2)}.$ Find $|\\overrightarrow{AB}|.$`,
+            solution:`<p>$\\overrightarrow{AB}=\\overrightarrow{OB}-\\overrightarrow{OA}$</p><p>$=(${r2ij(b1, b2)})-(${r2ij(a1, a2)})$</p><p>$=(${b1}-${r2par(a1)})\\mathbf{i}+(${b2}-${r2par(a2)})\\mathbf{j}$</p><p>$=${r2ij(dx, dy)}$</p>` +
+              `<p>$|\\overrightarrow{AB}|=\\sqrt{${r2par(dx)}^2+${r2par(dy)}^2}$</p><p>$=\\sqrt{${dx * dx}+${dy * dy}}$</p><p>$=\\sqrt{${m * m}}$</p><p>$=${m}$</p>`,
+            hints:["AB is the end minus the start: OB − OA.", "Then use Pythagoras on the two parts."] };
         } }
     ]
   };

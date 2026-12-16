@@ -3,6 +3,12 @@
    ============================================================ */
 (function () {
   const C = (window.DILIGENT_CONTENT = window.DILIGENT_CONTENT || {});
+  /* Round 2 helpers (syllabus check, December 2026) */
+  const r2par = n => (n < 0 ? `(${n})` : `${n}`);
+  const r2term = (n, v, first) => (n === 0 ? "" : `${n < 0 ? "-" : first ? "" : "+"}${Math.abs(n) === 1 && v ? "" : Math.abs(n)}${v}`);
+  const r2poly = (cs, v = "x") => { let s = ""; cs.forEach((n, i) => { const p = cs.length - 1 - i; s += r2term(n, p === 0 ? "" : p === 1 ? v : `${v}^${p}`, s === ""); }); return s || "0"; };
+  const r2money = v => (Math.round(v * 100) / 100).toFixed(2);
+  const r2usd = v => `$\\text{\\textdollar}${v}$`;
   const ord=n=>n===1?"st":n===2?"nd":n===3?"rd":"th";   // only ever used for terms 1 to 20
   const sgn = n => (n < 0 ? `- ${-n}` : `+ ${n}`);
 
@@ -43,7 +49,11 @@
           "<div class='formula'>$S_\\infty=\\dfrac a{1-r},\\qquad |r|<1$</div>" },
       { heading: "5. Sigma notation",
         html:
-          "<p>$\\displaystyle\\sum_{i=1}^{n} a_i$ means &ldquo;add the terms $a_i$ from $i=1$ to $n$&rdquo;. Useful rule: $\\displaystyle\\sum_{i=1}^{n} k\\,a_i=k\\sum_{i=1}^{n} a_i$.</p>" }
+          "<p>$\\displaystyle\\sum_{i=1}^{n} a_i$ means &ldquo;add the terms $a_i$ from $i=1$ to $n$&rdquo;. Useful rule: $\\displaystyle\\sum_{i=1}^{n} k\\,a_i=k\\sum_{i=1}^{n} a_i$.</p>" },
+      { heading: "6. Savings and investments",
+        html:
+          "<p>If an amount grows by the same <strong>percentage</strong> each year, each year is the year before times the same number. For $5\\%$ more, that number is $1.05$, not $0.05$. So the yearly amounts make a GP, and the total after $n$ years is $S_n$.</p>" +
+          "<p>If the same <strong>amount</strong> is added each time instead, the amounts make an AP.</p>" }
     ],
 
     examples: [
@@ -65,7 +75,30 @@
       { tag: "Find n",
         problem: "<p>How many terms of the AP $3,7,11,\\dots$ are needed for a sum of $210$?</p>",
         steps: ["$S_n=\\tfrac n2[6+(n-1)4]=210\\Rightarrow n(2n+1)=210.$",
-          "$2n^2+n-210=0\\Rightarrow(n-10)(2n+21)=0\\Rightarrow n=10.$"] }
+          "$2n^2+n-210=0\\Rightarrow(n-10)(2n+21)=0\\Rightarrow n=10.$"] },
+      { tag: "A term from the formula",
+        problem: "<p>A sequence is given by $u_n=2n^2-3.$ Find $u_5.$</p>",
+        steps: ["$u_5=2(5)^2-3$",
+          "$=2\\times25-3$",
+          "$=50-3$",
+          "$=47$"] },
+      { tag: "Sigma notation, GP",
+        problem: "<p>Evaluate $\\displaystyle\\sum_{r=1}^{5} 3\\times2^{r-1}.$</p>",
+        steps: ["The terms are $3+6+12+24+48.$",
+          "A GP with $a=3$, $r=2$ and $5$ terms.",
+          "$S_5=\\dfrac{3(2^5-1)}{2-1}$",
+          "$=\\dfrac{3(32-1)}{1}$",
+          "$=3\\times31$",
+          "$=93$"] },
+      { tag: "Savings",
+        problem: "<p>Maya saves $\\text{\\textdollar}400$ in her first year at work. Each year after that she saves 5% more than the year before. How much has she saved after 8 years?</p>",
+        steps: ["Each year is $1.05$ times the year before, so the amounts make a GP.",
+          "$a=400,\\ r=1.05,\\ n=8$",
+          "$S_8=\\dfrac{400(1.05^8-1)}{1.05-1}$",
+          "$=\\dfrac{400(1.477455-1)}{0.05}$",
+          "$=\\dfrac{400\\times0.477455}{0.05}$",
+          "$=8000\\times0.477455$",
+          "$=3819.64$, so she has saved $\\text{\\textdollar}3819.64.$"] }
     ],
 
     practice: {
@@ -102,6 +135,20 @@
             return { type:"numeric", answer:R.round(Sinf,4), tol:0.01, placeholder:"sum to infinity", source:"Sum to infinity",
               prompt:`Find the sum to infinity of the GP with first term $${a}$ and common ratio $\\tfrac{${r[0]}}{${r[1]}}$.`,
               solution:`<p>$S_\\infty=\\dfrac{a}{1-r}=\\dfrac{${a}}{1-\\tfrac{${r[0]}}{${r[1]}}}=${R.fmt(R.round(Sinf,4),4)}.$</p>` };
+          } },
+        { id: "se-e6", gen: (R) => {
+            const a = R.int(2, 5), b = R.intExcept(-9, 9, 0), k = R.int(3, 9), u = a * k * k + b;
+            return { type:"numeric", answer:u, tol:0.001, placeholder:"the term", source:"A term from the formula",
+              prompt:`A sequence is given by $u_n=${r2poly([a, 0, b], "n")}.$ Find $u_{${k}}.$`,
+              solution:`<p>Put $n=${k}$ into the formula.</p><p>$u_{${k}}=${a}(${k})^2${r2term(b, "")}$</p><p>$=${a}\\times${k * k}${r2term(b, "")}$</p><p>$=${a * k * k}${r2term(b, "")}$</p><p>$=${u}$</p>`,
+              hints:["Replace n by the term number.", "Square before you multiply."] };
+          } },
+        { id: "se-e7", gen: (R) => {
+            const d = R.int(3, 8), c = R.intExcept(-9, 9, 0), n = R.int(8, 20), V = d * n + c;
+            return { type:"numeric", answer:n, tol:0.001, placeholder:"the term number", source:"Which term?",
+              prompt:`The $n$th term of a sequence is $u_n=${r2poly([d, c], "n")}.$ Which term of the sequence is equal to $${V}$?`,
+              solution:`<p>Set the formula equal to $${V}.$</p><p>$${r2poly([d, c], "n")}=${V}$</p><p>$${d}n=${V}-${r2par(c)}$</p><p>$${d}n=${V - c}$</p><p>$n=\\dfrac{${V - c}}{${d}}$</p><p>$n=${n}$, so it is the ${n}${ord(n)} term.</p>`,
+              hints:["Write the formula equal to the number, then solve for n."] };
           } }
       ],
       medium: [
@@ -139,6 +186,20 @@
             return { type:"numeric", answer:R.round(Sinf,4), tol:0.02, placeholder:"sum to infinity", source:"Sum to infinity",
               prompt:`A GP has first term $${a}$ and common ratio $\\tfrac{${r[0]}}{${r[1]}}$. Find $S_\\infty$.`,
               solution:`<p>$S_\\infty=\\dfrac{${a}}{1-\\tfrac{${r[0]}}{${r[1]}}}=${R.fmt(R.round(Sinf,4),4)}.$</p>` };
+          } },
+        { id: "se-m6", gen: (R) => {
+            const a = R.int(2, 5), b = R.choice([2, 3]), n = R.int(4, 7), S = a * (Math.pow(b, n) - 1) / (b - 1);
+            return { type:"numeric", answer:S, tol:0.001, placeholder:"the value", source:"Sigma notation: a GP",
+              prompt:`Evaluate $\\displaystyle\\sum_{r=1}^{${n}} ${a}\\times${b}^{r-1}.$`,
+              solution:`<p>Put $r=1, 2, 3, \\dots$ to see the terms: $${a}+${a * b}+${a * b * b}+\\dots$</p><p>This is a GP with $a=${a}$ and $r=${b}$, and there are $${n}$ terms.</p><p>$S_{${n}}=\\dfrac{${a}(${b}^{${n}}-1)}{${b}-1}$</p><p>$=\\dfrac{${a}(${Math.pow(b, n)}-1)}{${b - 1}}$</p><p>$=\\dfrac{${a}\\times${Math.pow(b, n) - 1}}{${b - 1}}$</p><p>$=${S}$</p>`,
+              hints:["Write out the first three terms.", "Count the terms: r goes from 1 to the top number."] };
+          } },
+        { id: "se-m7", gen: (R) => {
+            const b = R.choice([2, 3, 4]), n = R.int(4, 6), S = b * (Math.pow(b, n) - 1) / (b - 1);
+            return { type:"numeric", answer:S, tol:0.001, placeholder:"the value", source:"Sigma notation: powers",
+              prompt:`Evaluate $\\displaystyle\\sum_{r=1}^{${n}} ${b}^{r}.$`,
+              solution:`<p>The terms are $${b}^1+${b}^2+${b}^3+\\dots+${b}^{${n}}$, which is $${b}+${b * b}+${b * b * b}+\\dots$</p><p>A GP with first term $a=${b}$ (not 1) and $r=${b}$, with $${n}$ terms.</p><p>$S_{${n}}=\\dfrac{${b}(${b}^{${n}}-1)}{${b}-1}$</p><p>$=\\dfrac{${b}(${Math.pow(b, n)}-1)}{${b - 1}}$</p><p>$=\\dfrac{${b}\\times${Math.pow(b, n) - 1}}{${b - 1}}$</p><p>$=${S}$</p>`,
+              hints:["The first term is what you get when r = 1."] };
           } }
       ],
       hard: [
@@ -169,6 +230,14 @@
             return { type:"numeric", answer:a, tol:0.01, placeholder:"first term", source:"Find a from S∞",
               prompt:`A convergent GP has common ratio $\\tfrac{${r[0]}}{${r[1]}}$ and sum to infinity $${R.fmt(R.round(Sinf,3),3)}$. Find its first term.`,
               solution:`<p>$a=S_\\infty(1-r)=${R.fmt(R.round(Sinf,3),3)}\\left(1-\\tfrac{${r[0]}}{${r[1]}}\\right)=${a}.$</p>` };
+          } },
+        { id: "se-h5", gen: (R) => {
+            const a = R.choice([200, 250, 300, 400, 500, 600, 800, 1000]), p = R.choice([2, 3, 4, 5, 6, 8, 10]), n = R.int(5, 12);
+            const r = R.round(1 + p / 100, 2), g = R.round(p / 100, 2), rn = Math.pow(r, n), S = a * (rn - 1) / g;
+            return { type:"numeric", answer:R.round(S, 2), tol:0.06, placeholder:"total, to the nearest cent", source:"Savings",
+              prompt:`Jordan saves ${r2usd(a)} in the first year at work. Each year after that, Jordan saves ${p}% more than the year before. How much has Jordan saved altogether after ${n} years? Give your answer to the nearest cent.`,
+              solution:`<p>${p}% more each year means each year is $${r}$ times the one before, so the amounts make a GP.</p><p>$a=${a},\\ r=${r},\\ n=${n}$</p><p>$S_{${n}}=\\dfrac{${a}(${r}^{${n}}-1)}{${r}-1}$</p><p>$=\\dfrac{${a}(${r}^{${n}}-1)}{${g}}$</p><p>$=\\dfrac{${a}(${rn.toFixed(6)}-1)}{${g}}$</p><p>$=\\dfrac{${a}\\times${(rn - 1).toFixed(6)}}{${g}}$</p><p>$=${r2money(S)}$</p><p>Jordan has saved ${r2usd(r2money(S))}.</p>`,
+              hints:[`${p}% more means multiply by ${r}.`, "Use the GP sum with n = the number of years. Keep every decimal until the end."] };
           } }
       ],
       extension: [
@@ -199,6 +268,14 @@
             return { type:"numeric", answer:x, tol:0.001, placeholder:"middle term (positive)", source:"GP middle term",
               prompt:`$${a}, x, ${c}$ are three consecutive terms of a GP (with $x>0$). Find $x$.`,
               solution:`<p>$x^2=${a}\\times${c}=${a*c}\\Rightarrow x=${x}.$</p>` };
+          } },
+        { id: "se-x4", gen: (R) => {
+            const P = R.choice([1000, 2000, 2500, 5000]), p = R.choice([3, 4, 5, 6, 8]), k = R.choice([1.5, 2, 3]);
+            const r = R.round(1 + p / 100, 2), T = P * k, exact = Math.log(k) / Math.log(r), n = Math.ceil(exact);
+            return { type:"numeric", answer:n, tol:0.001, placeholder:"number of years", source:"Investment: when does it pass?",
+              prompt:`${r2usd(P)} is invested at ${p}% compound interest a year, so after $n$ years it is worth $${P}\\times${r}^n$ dollars. After how many whole years is it first worth more than ${r2usd(T)}?`,
+              solution:`<p>$${P}\\times${r}^n>${T}$</p><p>$${r}^n>\\dfrac{${T}}{${P}}$</p><p>$${r}^n>${k}$</p><p>Take logs of both sides:</p><p>$n\\log ${r}>\\log ${k}$</p><p>$\\log ${r}$ is positive, so dividing by it keeps the sign.</p><p>$n>\\dfrac{\\log ${k}}{\\log ${r}}$</p><p>$n>${exact.toFixed(2)}$</p><p>The first whole number of years is $n=${n}.$</p>`,
+              hints:["Divide by the amount invested first.", "Take logs to bring n down."] };
           } }
       ]
     },
@@ -227,6 +304,13 @@
           return { type:"numeric", answer:n, tol:0.001, source:"CSEC-style · find n", placeholder:"number of terms",
             prompt:`How many terms of the AP with first term $${a}$ and common difference $${d}$ give a sum of $${Sn}$?`,
             solution:`<p>$\\tfrac n2[2(${a})+(n-1)(${d})]=${Sn}$; solving the quadratic in $n$ gives $n=${n}.$</p>` };
+        } },
+      { id: "se-pp5", gen: (R) => {
+          const a = R.choice([20, 25, 30, 40, 50]), d = R.choice([5, 10, 15, 20]), n = R.choice([12, 18, 24]), S = n / 2 * (2 * a + (n - 1) * d);
+          return { type:"numeric", answer:S, tol:0.001, source:"CSEC-style · savings", placeholder:"total in dollars",
+            prompt:`A student saves ${r2usd(a)} in the first month. Each month after that, the student saves ${r2usd(d)} more than the month before. How much has the student saved altogether after ${n} months?`,
+            solution:`<p>The same amount is added each month, so the monthly savings make an AP.</p><p>$a=${a},\\ d=${d},\\ n=${n}$</p><p>$S_{${n}}=\\dfrac{${n}}{2}\\big[2(${a})+(${n}-1)(${d})\\big]$</p><p>$=${n / 2}\\big[${2 * a}+${n - 1}\\times${d}\\big]$</p><p>$=${n / 2}\\big[${2 * a}+${(n - 1) * d}\\big]$</p><p>$=${n / 2}\\times${2 * a + (n - 1) * d}$</p><p>$=${S}$</p><p>The student has saved ${r2usd(S)}.</p>`,
+            hints:["A fixed amount more each month is an AP, not a GP."] };
         } }
     ]
   };
